@@ -8,10 +8,10 @@ export const API_URL =
  * header. Throws an Error with a `.status` property when the API rejects the
  * request. Use this from client components only.
  */
-export async function api(path, { method = "GET", body, token } = {}) {
+export async function api(path, { method = "GET", body, token, public: isPublic = false } = {}) {
   let jwt = token;
 
-  if (!jwt) {
+  if (!jwt && !isPublic) {
     const { data, error } = await authClient.token();
     if (error || !data?.token) {
       const authError = new Error(

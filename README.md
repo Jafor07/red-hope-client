@@ -28,7 +28,7 @@ The project is built in phases (see `AGENTS.md` and the build guide). Current st
 | 3 | Homepage, navbar, footer, contact form | ✅ Done |
 | 4 | Dashboard layout, guards, profile | ✅ Done |
 | 5 | Donation request CRUD (create, my requests, edit, delete, status) | ✅ Done |
-| 6 | Public donation flow | ⏳ Planned |
+| 6 | Public donation flow | ✅ Done |
 | 7 | Admin / volunteer management | ⏳ Planned |
 | 8 | Donor search | ⏳ Planned |
 | 9 | Stripe funding | ⏳ Planned |
@@ -121,7 +121,8 @@ src/
     dashboard/donation-requests/[id]/edit/page.js # owner or admin edit form (server guard + prefill)
     dashboard/all-blood-donation-request/page.js # guarded placeholder, admin + volunteer (table in Phase 7)
     dashboard/all-users/page.js     # guarded placeholder, admin only (table in Phase 7)
-    (site)/donation-requests/[id]/page.js        # logged-in details route (summary + Phase 6 placeholder for Donate)
+    (site)/donation-requests/page.js               # public pending requests list (cards + pagination)
+    (site)/donation-requests/[id]/page.js          # private details + donor info + Donate dialog
     unauthorized/page.js            # shown when a role/account status is not allowed
     globals.css                     # Tailwind 4 import, daisyUI 5 theme, fonts mapping
     layout.js                       # root layout, Sora + Figtree fonts, metadata, toaster
@@ -152,7 +153,8 @@ src/
     site/BloodBadge.js              # signature drop-shaped blood group badge (SVG)
     site/HeroVisual.js              # decorative blood-bridge illustration in the home banner
     site/CompatibilityChecker.js    # featured red-cell compatibility tool (client component)
-    site/ContactForm.js             # contact form -> POST /api/contacts (client component)
+    site/PublicRequestsView.js      # public pending cards, loading/empty/error, retry, pagination
+    site/DonateDialog.js            # private confirmation modal -> PATCH /donate
   data/
     districts.json, upazilas.json   # Bangladesh geocode data (64 districts, 497 upazilas)
   lib/
@@ -195,7 +197,7 @@ src/
 - **Footer**: navy footer with brand blurb, X (`FaXTwitter` from `react-icons/fa6`), mail and phone buttons, explore links, "Get involved" links and contact details.
 - **Placeholder contact details**: the phone number, email, location and X link in `src/lib/site.js` are placeholders. Replace them there (one file) before launch.
 - **Favicon**: `src/app/icon.svg` (crimson drop on navy) replaces Next.js's default favicon.
-- **Not built yet**: `/donation-requests` (Phase 6), `/search` (Phase 8) and `/funding` (Phase 9) are linked from the navbar/banner as required by the brief, but those pages arrive in their phases — until then they show the 404 page. The public pending list arrives in Phase 6, and `/dashboard/all-blood-donation-request` + `/dashboard/all-users` remain guarded placeholders until Phase 7.
+- **Not built yet**: `/search` (Phase 8) and `/funding` (Phase 9) are linked from the navbar/banner as required by the brief, but those pages arrive in later phases; `/dashboard/all-blood-donation-request` and `/dashboard/all-users` remain guarded placeholders until Phase 7.
 
 ## Dashboard and profile (Phase 4)
 
@@ -246,11 +248,16 @@ Pages talk to the Express API (`src/lib/api.js` sends the Better Auth JWT; valid
   - Every success and failure shows a toast. A 404/409 response refreshes the list because the row was changed elsewhere.
 - **Recent requests on the donor dashboard** (`RecentRequests`, donor role only): fetches `GET /api/donation-requests/mine?limit=3` and shows the latest three requests in the same table with a **View my all request** button → `/dashboard/my-donation-requests`. While loading a skeleton shows; on error a message + **Try again**; when the donor has no requests the whole section is hidden.
 - **Edit** (`/dashboard/donation-requests/[id]/edit`): a server component reads the request and allows only its owner or an admin — anyone else (including volunteers) is redirected to `/unauthorized`; a missing or malformed id shows the 404 page. The form is prefilled (requester read-only, `Update donation request` button, a note when the request is not pending), never includes status, and sends `PATCH /api/donation-requests/:id` with only the nine form fields. On success it toasts "Donation request updated" and returns to *My Donation Requests* (or to *All Donation Requests* when an admin edited someone else's request). The sidebar keeps *My Donation Requests* highlighted via the `match` prefixes in `dashboardNav.js`.
-- **Details route** (`/donation-requests/[id]`, logged in only): for now it shows the recipient, hospital, location, date/time, status and requester plus a clearly marked **Phase 6** panel; the full details and the Donate button + modal arrive in Phase 6. The route exists now so the **View** buttons open a real, guarded page.
+- **Details route** (`/donation-requests/[id]`, logged in only): shows recipient, hospital, full address, district/upazila, date/time, request message and status. The **Donate** button opens a confirmation dialog. Confirming calls `PATCH /api/donation-requests/:id/donate` with the JWT only — the server takes the donor name/email/ID from the verified database user. The owner and blocked users cannot donate. After success the page refreshes; `inprogress` shows the assigned donor name/email, while pending/done/canceled rows do not.
 - **Server-side enforcement**: every rule is repeated by the Express API (active-only create, owner-or-admin edit/delete, owner/volunteer/admin status changes only from `inprogress`, whitelisted body fields, validated district/upazila pairs and dates). The `requests.js` server helper is used only for page guards and prefill, never to write.
 - **Accessibility/UX**: helper text and error ids are wired with `aria-describedby`, the table has a caption, page buttons use `aria-current="page"`, and the API errors surface as both inline text and toasts.
 
-## Role rules (enforced on the server)
+## Public donation flow (Phase 6)
+
+- `/donation-requests` is public and lists only pending requests from `GET /api/donation-requests/public?page=&limit=`. The client fetches it with `{ public: true }` so `api()` does not ask for a JWT for this anonymous route. Cards show recipient, location, blood group, date and time, and **View request**. The page has loading skeleton, empty state, clear error + **Try again**, and pagination at 10 per page.
+- `/donation-requests/[id]` is private. Logged-out visitors are sent to `/login?next=<requested details path>` and return after login.
+- `DonateDialog` shows the signed-in name/email as read-only context and confirms no browser-supplied role/status/id/name. It calls `PATCH /api/donation-requests/:id/donate`; blocked users get 403, the owner gets 403, and already-taken/non-pending requests return 409. The server stores donor ID/name/email only inside the atomic `pending + not-owner` update.
+- Success changes the request to `inprogress` and refreshes the server page. Donor name/email are visible only while status is `inprogress`; pending/done/canceled rows show no donor information.
 
 | Action | Guest | Donor | Volunteer | Admin |
 | --- | --- | --- | --- | --- |
