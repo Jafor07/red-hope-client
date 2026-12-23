@@ -3,6 +3,9 @@ import ChatWidget from "@/components/site/ChatWidget";
 import Navbar from "@/components/site/Navbar";
 import { getCurrentUser } from "@/lib/session";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 /**
  * Layout for public site pages (/ and the auth pages). Reads the session on
  * the server to decide what the navbar shows; the dashboard lives outside

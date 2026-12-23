@@ -8,7 +8,12 @@ import { auth } from "./auth";
  * server for every request.
  */
 export async function getSession() {
-  return auth.api.getSession({ headers: await headers() });
+  try {
+    return await auth.api.getSession({ headers: await headers() });
+  } catch (error) {
+    console.error("RoktoSetu session lookup failed:", error?.message || error);
+    return null;
+  }
 }
 
 export async function getCurrentUser() {
@@ -22,7 +27,7 @@ export async function getCurrentUser() {
  * - Session without an allowed role -> /unauthorized
  */
 export async function requireUser({ roles, next = "/dashboard" } = {}) {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getSession();
 
   if (!session) {
     redirect(`/login?next=${encodeURIComponent(next)}`);

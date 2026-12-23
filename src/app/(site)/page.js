@@ -16,6 +16,9 @@ import Reveal from "@/components/site/Reveal";
 import { getCurrentUser } from "@/lib/session";
 import { SITE_CONTACT } from "@/lib/site";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export const metadata = {
   title: { absolute: "RoktoSetu - Blood Donation Platform" },
   description:
