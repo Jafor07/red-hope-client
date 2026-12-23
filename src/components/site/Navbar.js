@@ -146,7 +146,7 @@ export default function Navbar({ user }) {
                   Dashboard
                 </Link>
                 <LogoutButton
-                  className="btn btn-outline btn-sm w-full"
+                  className="btn btn-outline btn-sm w-full gap-2"
                   onSignedOut={() => setOpen(false)}
                 />
               </>

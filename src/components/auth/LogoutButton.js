@@ -7,7 +7,7 @@ import { FiLogOut } from "react-icons/fi";
 import { authClient } from "@/lib/auth-client";
 
 export default function LogoutButton({
-  className = "btn btn-outline btn-sm",
+  className = "btn btn-outline btn-sm gap-2",
   onSignedOut,
 }) {
   const router = useRouter();
@@ -38,7 +38,7 @@ export default function LogoutButton({
       type="button"
       onClick={handleLogout}
       disabled={pending}
-      className={`${className} gap-2`}
+      className={className}
     >
       {pending ? (
         <span className="loading loading-spinner loading-xs" aria-hidden="true" />

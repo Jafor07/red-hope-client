@@ -16,7 +16,8 @@ export default function UnauthorizedPage() {
           You don&apos;t have access to this page
         </h1>
         <p className="mt-3 text-sm leading-6 text-base-content/65">
-          Your account role does not allow viewing this section. If you think
+          Your account doesn&apos;t have permission to open this page. It may
+          be limited to a different role or to active accounts. If you think
           this is a mistake, contact an administrator.
         </p>
         <Link href="/" className="btn btn-primary mt-6">

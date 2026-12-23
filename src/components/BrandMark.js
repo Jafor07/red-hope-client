@@ -17,7 +17,11 @@ export function DropIcon({ className = "h-5 w-5" }) {
  * RoktoSetu logo. `tone="light"` is for navy/dark backgrounds,
  * `tone="navy"` is for light backgrounds.
  */
-export default function BrandMark({ href = "/", tone = "navy" }) {
+export default function BrandMark({
+  href = "/",
+  tone = "navy",
+  taglineClassName = "",
+}) {
   const light = tone === "light";
 
   return (
@@ -40,7 +44,7 @@ export default function BrandMark({ href = "/", tone = "navy" }) {
         <span
           className={`mt-1 text-[10px] font-semibold uppercase tracking-[0.18em] ${
             light ? "text-white/60" : "text-accent"
-          }`}
+          } ${taglineClassName}`}
         >
           Blood Donation Platform
         </span>

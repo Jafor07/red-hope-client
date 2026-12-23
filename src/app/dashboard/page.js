@@ -1,82 +1,205 @@
 import Link from "next/link";
-import BrandMark from "@/components/BrandMark";
-import LogoutButton from "@/components/auth/LogoutButton";
+import { FiEdit2, FiFileText, FiPlus, FiUser } from "react-icons/fi";
 import { DropIcon } from "@/components/BrandMark";
+import BloodBadge from "@/components/site/BloodBadge";
+import { ROLE_LABELS } from "@/lib/constants";
+import { getDashboardLinks } from "@/lib/dashboardNav";
 import { requireUser } from "@/lib/session";
 
 export const metadata = {
   title: "Dashboard",
 };
 
-const ROLE_LABEL = {
-  donor: "Donor",
-  volunteer: "Volunteer",
-  admin: "Admin",
+const ROLE_INTRO = {
+  donor:
+    "Post a request when someone needs blood, follow the requests you have made, and keep your donor details up to date.",
+  volunteer:
+    "Post your own requests and help the community by keeping every request on the board moving to done or canceled.",
+  admin:
+    "Post and manage requests, step in on any request, and manage user accounts from one place.",
 };
 
 /**
- * Phase 2 session checkpoint. The real dashboard (sidebar, stats, request
- * tables) replaces this placeholder in Phase 4.
+ * Dashboard home (Phase 4).
+ * Welcome section with the signed-in user's name and role, role-based quick
+ * links and a snapshot of the account. Donor recent requests arrive in
+ * Phase 5 and the admin/volunteer statistic cards and chart in Phase 7.
  */
 export default async function DashboardPage() {
   const user = await requireUser({ next: "/dashboard" });
+  const roleLabel = ROLE_LABELS[user.role] || user.role;
+  const isBlocked = user.status === "blocked";
+  const quickLinks = getDashboardLinks(user.role, user.status).filter(
+    (item) => item.href !== "/dashboard",
+  );
 
   return (
-    <main className="flex flex-1 flex-col">
-      <header className="border-b border-base-300 bg-base-100">
-        <div className="mx-auto flex w-full max-w-4xl items-center justify-between px-4 py-4 sm:px-6">
-          <BrandMark href="/" />
-          <LogoutButton />
-        </div>
-      </header>
-
-      <section className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6">
-        <div className="rounded-box border border-base-300 bg-base-100 p-6 shadow-sm sm:p-10">
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <DropIcon className="h-8 w-8" />
+    <div className="space-y-6">
+      {/* Welcome banner */}
+      <section className="relative overflow-hidden rounded-box bg-secondary px-6 py-8 text-white sm:px-8 sm:py-10">
+        <DropIcon
+          className="pointer-events-none absolute -bottom-14 -right-8 h-60 w-60 text-white/[0.05]"
+        />
+        <div className="relative">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/75">
+              <FiUser className="h-3.5 w-3.5" aria-hidden="true" />
+              {roleLabel} dashboard
             </span>
-            <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">
-                Session active
-              </p>
-              <h1 className="mt-1 font-display text-2xl font-bold text-secondary sm:text-3xl">
-                Welcome, {user.name}
-              </h1>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className="badge badge-secondary">
-                  {ROLE_LABEL[user.role] || user.role}
-                </span>
-                <span
-                  className={`badge ${
-                    user.status === "active" ? "badge-success" : "badge-error"
-                  }`}
-                >
-                  {user.status === "active" ? "Active" : "Blocked"}
-                </span>
-                <span className="text-xs text-base-content/55">
-                  {user.upazila}, {user.district} · {user.bloodGroup}
-                </span>
-              </div>
-            </div>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] ${
+                isBlocked ? "bg-error text-white" : "bg-white/10 text-white/75"
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  isBlocked ? "bg-white" : "bg-emerald-400"
+                }`}
+                aria-hidden="true"
+              />
+              {isBlocked ? "Blocked" : "Active"}
+            </span>
           </div>
 
-          <div className="mt-8 rounded-box border border-dashed border-base-300 bg-base-200/60 p-5 text-sm leading-6 text-base-content/70">
-            <p className="font-semibold text-secondary">Phase 2 checkpoint</p>
-            <p className="mt-1">
-              You are logged in, and this private page survived a reload
-              because the session is verified on the server. The full dashboard
-              with the sidebar, statistics and request tables arrives in Phase 4.
-            </p>
-          </div>
+          <h1 className="mt-4 max-w-2xl font-display text-2xl font-bold leading-tight sm:text-3xl lg:text-4xl">
+            Welcome back, {user.name}.
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-white/70 sm:text-base">
+            {ROLE_INTRO[user.role] || ROLE_INTRO.donor}
+          </p>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/" className="btn btn-ghost btn-sm">
-              Back to home
+            {!isBlocked && (
+              <Link
+                href="/dashboard/create-donation-request"
+                className="btn btn-primary gap-2"
+              >
+                <FiPlus aria-hidden="true" />
+                Create donation request
+              </Link>
+            )}
+            <Link
+              href="/dashboard/my-donation-requests"
+              className="btn gap-2 border-white/25 bg-white/5 text-white hover:border-white/40 hover:bg-white/10"
+            >
+              <FiFileText aria-hidden="true" />
+              My donation requests
+            </Link>
+            <Link
+              href="/dashboard/profile"
+              className="btn btn-ghost gap-2 text-white hover:bg-white/10"
+            >
+              <FiEdit2 aria-hidden="true" />
+              Edit profile
             </Link>
           </div>
         </div>
       </section>
-    </main>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+        {/* Role-based quick links */}
+        <section className="rounded-box border border-base-300 bg-base-100 p-5 shadow-sm sm:p-6">
+          <h2 className="font-display text-lg font-bold text-secondary">
+            Your workspace
+          </h2>
+          <p className="mt-1 text-sm text-base-content/60">
+            Links available for your {roleLabel.toLowerCase()} account.
+          </p>
+
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+            {quickLinks.map((item) => {
+              const Icon = item.icon;
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className="group flex h-full items-start gap-3 rounded-box border border-base-300 bg-base-200/50 p-4 transition hover:border-primary/40 hover:bg-base-100 hover:shadow-sm"
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-field bg-primary/10 text-primary">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-secondary transition group-hover:text-primary">
+                          {item.label}
+                        </span>
+                        {item.audience && (
+                          <span className="badge badge-secondary badge-xs font-semibold">
+                            {item.audience}
+                          </span>
+                        )}
+                      </span>
+                      <span className="mt-1 block text-xs leading-5 text-base-content/60">
+                        {item.description}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        {/* Account snapshot */}
+        <section className="flex flex-col rounded-box border border-base-300 bg-base-100 p-5 shadow-sm sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg font-bold text-secondary">
+                Profile snapshot
+              </h2>
+              <p className="mt-1 text-sm text-base-content/60">
+                The details on your RoktoSetu account.
+              </p>
+            </div>
+            <BloodBadge group={user.bloodGroup} size="lg" />
+          </div>
+
+          <dl className="mt-5 space-y-3 text-sm">
+            <div className="flex items-start justify-between gap-3 border-b border-base-300 pb-3">
+              <dt className="shrink-0 text-base-content/55">Name</dt>
+              <dd className="text-right font-semibold text-secondary">
+                {user.name}
+              </dd>
+            </div>
+            <div className="flex items-start justify-between gap-3 border-b border-base-300 pb-3">
+              <dt className="shrink-0 text-base-content/55">Email</dt>
+              <dd className="min-w-0 break-all text-right font-medium text-secondary">
+                {user.email}
+              </dd>
+            </div>
+            <div className="flex items-start justify-between gap-3 border-b border-base-300 pb-3">
+              <dt className="shrink-0 text-base-content/55">Blood group</dt>
+              <dd className="text-right font-semibold text-secondary">
+                {user.bloodGroup}
+              </dd>
+            </div>
+            <div className="flex items-start justify-between gap-3 border-b border-base-300 pb-3">
+              <dt className="shrink-0 text-base-content/55">Location</dt>
+              <dd className="text-right font-medium text-secondary">
+                {user.upazila}, {user.district}
+              </dd>
+            </div>
+            <div className="flex items-start justify-between gap-3">
+              <dt className="shrink-0 text-base-content/55">Role</dt>
+              <dd className="text-right">
+                <span className="badge badge-secondary badge-sm">
+                  {roleLabel}
+                </span>
+              </dd>
+            </div>
+          </dl>
+
+          <div className="mt-auto pt-6">
+            <Link
+              href="/dashboard/profile"
+              className="btn btn-outline btn-sm w-full gap-2"
+            >
+              <FiEdit2 aria-hidden="true" />
+              View and edit profile
+            </Link>
+          </div>
+        </section>
+      </div>
+    </div>
   );
 }

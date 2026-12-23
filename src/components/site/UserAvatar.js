@@ -16,6 +16,7 @@ export default function UserAvatar({
   user,
   className = "h-8 w-8",
   textClassName = "text-xs",
+  fallbackClassName = "bg-secondary text-white",
 }) {
   if (user?.image) {
     return (
@@ -32,7 +33,7 @@ export default function UserAvatar({
   return (
     <span
       aria-hidden="true"
-      className={`${className} ${textClassName} flex shrink-0 items-center justify-center rounded-full bg-secondary font-semibold text-white`}
+      className={`${className} ${textClassName} ${fallbackClassName} flex shrink-0 items-center justify-center rounded-full font-semibold`}
     >
       {getInitials(user?.name)}
     </span>
