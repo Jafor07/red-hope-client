@@ -11,6 +11,38 @@ export function isValidEmail(value) {
   );
 }
 
+export const CONTACT_LIMITS = {
+  nameMin: 2,
+  nameMax: 80,
+  messageMin: 10,
+  messageMax: 2000,
+};
+
+/** Client-side checks for the home page contact form (UX only). */
+export function validateContactForm(values) {
+  const errors = {};
+
+  const name = values.name?.trim() ?? "";
+  if (name.length < CONTACT_LIMITS.nameMin) {
+    errors.name = "Enter your name (at least 2 characters).";
+  } else if (name.length > CONTACT_LIMITS.nameMax) {
+    errors.name = "Name must be 80 characters or fewer.";
+  }
+
+  if (!isValidEmail(values.email)) {
+    errors.email = "Enter a valid email address.";
+  }
+
+  const message = values.message?.trim() ?? "";
+  if (message.length < CONTACT_LIMITS.messageMin) {
+    errors.message = "Please write at least 10 characters in your message.";
+  } else if (message.length > CONTACT_LIMITS.messageMax) {
+    errors.message = "Message must be 2000 characters or fewer.";
+  }
+
+  return errors;
+}
+
 /**
  * Client-side registration checks (UX only). Better Auth and the API repeat
  * every important check on the server.
