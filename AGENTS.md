@@ -35,6 +35,13 @@ Read the assignment brief (`Assignment-10_CAT_0002.pdf`) and the build guide bef
 - Any component using `useSearchParams` must be wrapped in `<Suspense>` or the build fails.
 - `cacheComponents` is intentionally left off in `next.config.mjs` so private pages can read the session with `headers()` without prerender errors.
 
+## Runtime notes
+
+- `(site)/layout.js` is a public-site layout (home, login, register): reads the session on the server via `getCurrentUser()` and renders `Navbar` + `Footer`. The dashboard lives outside `(site)` and has no public navbar. Navbar links collapse into a menu below the `lg` breakpoint.
+- Home page sections live in `(site)/page.js` with client parts `CompatibilityChecker` and `ContactForm` under `src/components/site/`. Contact details (phone, email, location, X link) are placeholders in `src/lib/site.js`.
+- `src/lib/bloodCompatibility.js` holds the ABO/Rh red-cell donor↔recipient table used by the compatibility checker. Blood group badge: `src/components/site/BloodBadge.js` (tones `primary`, `navy`, `light`).
+- `/donation-requests`, `/search` and `/funding` are already linked from the navbar/footer/banner but are built in later phases (6, 8, 9), so they 404 until then.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

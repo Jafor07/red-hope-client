@@ -25,7 +25,7 @@ The project is built in phases (see `AGENTS.md` and the build guide). Current st
 | --- | --- | --- |
 | 1 | Setup: scaffold, theme, env example, DB connection, health check | ✅ Done |
 | 2 | Authentication (Better Auth + JWT) | ✅ Done |
-| 3 | Homepage, navbar, footer, contact form | ⏳ Planned |
+| 3 | Homepage, navbar, footer, contact form | ✅ Done |
 | 4 | Dashboard layout, guards, profile | ⏳ Planned |
 | 5 | Donation request CRUD | ⏳ Planned |
 | 6 | Public donation flow | ⏳ Planned |
@@ -107,6 +107,8 @@ The client and server must use the **same** `MONGODB_URI` and `DB_NAME`. On prod
 ```text
 src/
   app/
+    (site)/layout.js                # public site layout: server-read session -> Navbar + Footer
+    (site)/page.js                  # home page: banner, how it works, compatibility checker, contact
     (site)/login/page.js            # guest-only login page
     (site)/register/page.js         # guest-only registration page
     api/auth/[...all]/route.js      # Better Auth handler (sign-up, sign-in, token, jwks, ...)
@@ -115,7 +117,7 @@ src/
     unauthorized/page.js            # shown when a role is not allowed (Phase 4+)
     globals.css                     # Tailwind 4 import, daisyUI 5 theme, fonts mapping
     layout.js                       # root layout, Sora + Figtree fonts, metadata, toaster
-    page.js                         # temporary Phase 1 placeholder (real home in Phase 3)
+    icon.svg                        # crimson drop favicon on navy
   components/
     BrandMark.js                    # RoktoSetu logo + drop icon
     ToastProvider.js                # react-hot-toast setup
@@ -123,18 +125,28 @@ src/
     auth/LoginForm.js               # email + password login, safe `next` redirect
     auth/RegisterForm.js            # avatar upload + donor details + validation
     auth/LogoutButton.js            # sign out and return to /login
+    site/Navbar.js                  # public navbar (guest / logged-in variants, menu below `lg`)
+    site/UserMenu.js                # avatar dropdown: Dashboard + Logout
+    site/UserAvatar.js              # ImageBB avatar or initials fallback
+    site/Footer.js                  # navy footer with links, contact details and X icon
+    site/BloodBadge.js              # signature drop-shaped blood group badge (SVG)
+    site/HeroVisual.js              # decorative blood-bridge illustration in the home banner
+    site/CompatibilityChecker.js    # featured red-cell compatibility tool (client component)
+    site/ContactForm.js             # contact form -> POST /api/contacts (client component)
   data/
     districts.json, upazilas.json   # Bangladesh geocode data (64 districts, 497 upazilas)
   lib/
-    api.js                          # fetch helper that sends the Better Auth JWT as Bearer
+    api.js                          # API_URL + fetch helper that sends the Better Auth JWT as Bearer
     auth.js                         # server-only Better Auth config (MongoDB adapter, JWT plugin)
     auth-client.js                  # browser auth client (React + jwtClient)
-    constants.js                    # blood groups, roles, statuses, password length
+    bloodCompatibility.js           # ABO/Rh red-cell donor <-> recipient tables
+    constants.js                    # blood groups, roles, statuses, role labels, password length
     imgbb.js                        # avatar validation + ImageBB upload
     locations.js                    # district/upazila helpers and pair validation
     mongodb.js                      # shared MongoClient for Better Auth / server code
     redirect.js                     # getSafeNextPath (blocks open redirects)
     session.js                      # server-only getSession / requireUser / redirectIfLoggedIn
+    site.js                         # contact phone/email/social placeholders (edit before launch)
     validation.js                   # client-side form checks (UX only)
 ```
 
@@ -142,13 +154,25 @@ src/
 
 - **Register** (`/register`, guests only): email, name, avatar (uploaded to ImageBB, saved as `data.display_url`), blood group, district, upazila (upazila list depends on the chosen district), password (8+ characters) and confirm password. After sign-up the user is logged in and sent to `/dashboard`.
 - **Login** (`/login`, guests only): email and password. `?next=/some-path` is honoured only when it is a same-site path (starts with `/`, not `//`); anything else falls back to `/dashboard`.
-- **Logout**: button on the dashboard calls `authClient.signOut()` and returns to `/login`.
+- **Logout**: available on the dashboard and inside the site navbar's avatar menu / mobile menu. It calls `authClient.signOut()` and returns to `/login`.
 - **Sessions** survive reloads because private pages call `requireUser()` on the server (`auth.api.getSession` with `headers()`), which checks the Better Auth cookie on every request.
 - **JWT for the Express API**: `authClient.token()` returns a short-lived JWT signed by Better Auth; `src/lib/api.js` sends it as `Authorization: Bearer <token>`. The Express server verifies it against `/api/auth/jwks` and reloads the user from MongoDB.
 - **Server-side account rules** (in `src/lib/auth.js`, so they hold even if someone calls the auth endpoints directly): new accounts are always `role: "donor"` and `status: "active"`; name must be 2–80 characters; avatar must be an `https://` URL; upazila must belong to the selected district; profile updates cannot change `role` or `status`.
 - **Rate limit**: Better Auth limits `/sign-in` and `/sign-up` requests to 3 per 10 seconds per IP in production (`next start`). If you submit the form several times in a few seconds you may see "Too many requests. Please try again later." — wait 10 seconds and retry.
 - No social login, email verification or password reset (per the assignment). The first admin is created by changing `role` to `"admin"` directly in the `user` collection in MongoDB Atlas.
 - A blocked user can still log in; the status check happens on protected actions (server API + guards) so blocking takes effect on the next request.
+
+## Home page and site layout (Phase 3)
+
+- **Navbar** (`src/components/site/Navbar.js`): guests see the logo, *Donation Requests*, *Find Donors* and **Login**; logged-in users also see *Funding* and an avatar menu with **Dashboard** and **Logout**. The session is read on the server in `src/app/(site)/layout.js`. Below the `lg` breakpoint everything collapses into a menu button so links never wrap on tablets and phones.
+- **Banner**: navy hero with the heading "Give someone another tomorrow.", **Join as a donor** → `/register` and **Search Donors** → `/search`, plus a decorative blood-bridge illustration.
+- **How it works**: three numbered steps (post a request, a donor accepts, donate at the hospital).
+- **Featured section — compatibility checker**: pick any of the 8 blood groups to see who can donate red cells to you and who you can give red cells to. Built from the standard ABO/Rh red-cell table in `src/lib/bloodCompatibility.js` and always shows the note "The hospital always cross-matches first."
+- **Contact us**: phone/email/location cards, an emergency note (call 999 or go to the nearest hospital), and a form (name, email, message) that posts to the Express API `POST /api/contacts`. The form validates on the client for quick feedback, shows server field errors, toasts success/failure, resets after success and pre-fills name/email for logged-in users. The API stores the message in the `contacts` collection.
+- **Footer**: navy footer with brand blurb, X (`FaXTwitter` from `react-icons/fa6`), mail and phone buttons, explore links, "Get involved" links and contact details.
+- **Placeholder contact details**: the phone number, email, location and X link in `src/lib/site.js` are placeholders. Replace them there (one file) before launch.
+- **Favicon**: `src/app/icon.svg` (crimson drop on navy) replaces Next.js's default favicon.
+- **Not built yet**: `/donation-requests` (Phase 6), `/search` (Phase 8) and `/funding` (Phase 9) are linked from the navbar/banner as required by the brief, but those pages arrive in their phases — until then they show the 404 page. `/dashboard` is still the Phase 2 session checkpoint until Phase 4.
 
 ## Role rules (enforced on the server)
 
