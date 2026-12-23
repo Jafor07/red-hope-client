@@ -28,6 +28,9 @@ export function getDashboardNav(role, status = "active") {
       href: "/dashboard/my-donation-requests",
       label: "My Donation Requests",
       icon: FiFileText,
+      // The edit page lives under /dashboard/donation-requests/[id]/edit;
+      // keep "My Donation Requests" highlighted there too.
+      match: ["/dashboard/donation-requests"],
       description:
         "Every request you have posted, with status filters, edit, delete and view actions.",
     },

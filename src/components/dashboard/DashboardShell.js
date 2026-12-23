@@ -73,7 +73,12 @@ export default function DashboardShell({ user, children }) {
 
   function isActive(item) {
     if (item.exact) return pathname === item.href;
-    return pathname === item.href || pathname.startsWith(`${item.href}/`);
+    // `match` holds extra prefixes that should highlight this link too
+    // (for example the request edit page highlights "My Donation Requests").
+    const prefixes = [item.href, ...(item.match ?? [])];
+    return prefixes.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+    );
   }
 
   return (
