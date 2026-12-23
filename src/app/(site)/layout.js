@@ -1,4 +1,5 @@
 import Footer from "@/components/site/Footer";
+import ChatWidget from "@/components/site/ChatWidget";
 import Navbar from "@/components/site/Navbar";
 import { getCurrentUser } from "@/lib/session";
 
@@ -33,6 +34,7 @@ export default async function SiteLayout({ children }) {
         {children}
       </div>
       <Footer />
+      <ChatWidget />
     </>
   );
 }
