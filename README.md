@@ -29,7 +29,7 @@ The project is built in phases (see `AGENTS.md` and the build guide). Current st
 | 4 | Dashboard layout, guards, profile | ✅ Done |
 | 5 | Donation request CRUD (create, my requests, edit, delete, status) | ✅ Done |
 | 6 | Public donation flow | ✅ Done |
-| 7 | Admin / volunteer management | ⏳ Planned |
+| 7 | Admin / volunteer management | ✅ Done |
 | 8 | Donor search | ⏳ Planned |
 | 9 | Stripe funding | ⏳ Planned |
 | 10 | Gemini chatbot | ⏳ Planned |
@@ -197,7 +197,7 @@ src/
 - **Footer**: navy footer with brand blurb, X (`FaXTwitter` from `react-icons/fa6`), mail and phone buttons, explore links, "Get involved" links and contact details.
 - **Placeholder contact details**: the phone number, email, location and X link in `src/lib/site.js` are placeholders. Replace them there (one file) before launch.
 - **Favicon**: `src/app/icon.svg` (crimson drop on navy) replaces Next.js's default favicon.
-- **Not built yet**: `/search` (Phase 8) and `/funding` (Phase 9) are linked from the navbar/banner as required by the brief, but those pages arrive in later phases; `/dashboard/all-blood-donation-request` and `/dashboard/all-users` remain guarded placeholders until Phase 7.
+- **Later phases**: `/search` (Phase 8) and `/funding` (Phase 9) remain to be built. Phase 7 has replaced the `/dashboard/all-blood-donation-request` and `/dashboard/all-users` placeholders with live management tables.
 
 ## Dashboard and profile (Phase 4)
 

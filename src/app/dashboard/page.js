@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FiEdit2, FiFileText, FiPlus, FiUser } from "react-icons/fi";
 import { DropIcon } from "@/components/BrandMark";
 import RecentRequests from "@/components/dashboard/RecentRequests";
+import ManagementOverview from "@/components/dashboard/ManagementOverview";
 import BloodBadge from "@/components/site/BloodBadge";
 import { ROLE_LABELS } from "@/lib/constants";
 import { getDashboardLinks } from "@/lib/dashboardNav";
@@ -102,6 +103,9 @@ export default async function DashboardPage() {
 
       {/* Donor dashboard: latest three own requests (hidden when there are none) */}
       {user.role === "donor" && <RecentRequests />}
+
+      {/* Admin/volunteer management overview */}
+      {(user.role === "admin" || user.role === "volunteer") && <ManagementOverview />}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         {/* Role-based quick links */}
