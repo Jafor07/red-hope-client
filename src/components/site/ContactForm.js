@@ -3,7 +3,7 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { FiSend } from "react-icons/fi";
-import { API_URL } from "@/lib/api";
+import { apiUrl } from "@/lib/api";
 import { CONTACT_LIMITS, validateContactForm } from "@/lib/validation";
 
 const KNOWN_FIELDS = ["name", "email", "message"];
@@ -60,7 +60,7 @@ export default function ContactForm({
     try {
       let response;
       try {
-        response = await fetch(`${API_URL}/api/contacts`, {
+        response = await fetch(apiUrl("/api/contacts"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

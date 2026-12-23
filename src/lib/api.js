@@ -1,7 +1,13 @@
 import { authClient } from "./auth-client";
 
-export const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+export const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+).replace(/\/+$/, "");
+
+export function apiUrl(path) {
+  const safePath = `/${String(path || "").replace(/^\/+/, "")}`;
+  return `${API_URL}${safePath}`;
+}
 
 /**
  * Calls the Express API with the current Better Auth JWT in the Authorization
@@ -25,7 +31,7 @@ export async function api(path, { method = "GET", body, token, public: isPublic 
 
   let response;
   try {
-    response = await fetch(`${API_URL}${path}`, {
+    response = await fetch(apiUrl(path), {
       method,
       headers: {
         ...(body !== undefined && { "Content-Type": "application/json" }),
