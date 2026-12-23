@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { FiAlertCircle, FiMapPin, FiSearch } from "react-icons/fi";
+import toast from "react-hot-toast";
+import { FiAlertCircle, FiDownload, FiMapPin, FiSearch } from "react-icons/fi";
 import BloodBadge from "./BloodBadge";
 import { BLOOD_GROUPS } from "@/lib/constants";
 import { districts, getUpazilasByDistrictName } from "@/lib/locations";
@@ -47,6 +48,66 @@ export default function DonorSearchView() {
     event.preventDefault();
     setPage(1);
     runSearch(1);
+  }
+
+  async function downloadPdf() {
+    if (status !== "ready" || result.data.length === 0) {
+      toast.error("Search for donors before downloading a PDF.");
+      return;
+    }
+
+    try {
+      const [{ jsPDF }, autoTableModule] = await Promise.all([
+        import("jspdf"),
+        import("jspdf-autotable"),
+      ]);
+      const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
+
+      doc.setFillColor(20, 33, 61);
+      doc.rect(0, 0, doc.internal.pageSize.getWidth(), 86, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(20);
+      doc.text("RoktoSetu Donor Search", 40, 42);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.text(
+        `Filters: Blood ${bloodGroup || "All"} | District ${district || "All"} | Upazila ${upazila || "All"}`,
+        40,
+        62,
+      );
+
+      const drawTable = autoTableModule.default || autoTableModule.autoTable;
+      drawTable(doc, {
+        startY: 112,
+        margin: { left: 40, right: 40 },
+        head: [["Name", "Blood Group", "District", "Upazila"]],
+        body: result.data.map((donor) => [
+          donor.name || "Anonymous donor",
+          donor.bloodGroup || "-",
+          donor.district || "-",
+          donor.upazila || "-",
+        ]),
+        styles: { font: "helvetica", fontSize: 9, cellPadding: 8 },
+        headStyles: { fillColor: [180, 18, 47], textColor: [255, 255, 255] },
+        alternateRowStyles: { fillColor: [244, 246, 248] },
+        tableLineColor: [220, 225, 230],
+        tableLineWidth: 0.5,
+      });
+
+      const pageCount = doc.getNumberOfPages();
+      for (let page = 1; page <= pageCount; page += 1) {
+        doc.setPage(page);
+        doc.setFontSize(9);
+        doc.setTextColor(100, 110, 120);
+        doc.text(`Page ${page} of ${pageCount}`, 40, doc.internal.pageSize.getHeight() - 24);
+      }
+
+      doc.save(`roktosetu-donor-search-${new Date().toISOString().slice(0, 10)}.pdf`);
+      toast.success("Donor search PDF downloaded.");
+    } catch {
+      toast.error("Could not create the PDF. Please try again.");
+    }
   }
 
   const upazilas = district ? getUpazilasByDistrictName(district) : [];
@@ -113,7 +174,12 @@ export default function DonorSearchView() {
 
       {status === "ready" && result.data.length > 0 && (
         <>
-          <div className="flex items-center justify-between"><p className="text-sm text-base-content/60">{result.total} active donor{result.total === 1 ? "" : "s"} found</p></div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-base-content/60">{result.total} active donor{result.total === 1 ? "" : "s"} found</p>
+            <button type="button" onClick={downloadPdf} className="btn btn-outline btn-sm gap-2">
+              <FiDownload aria-hidden="true" /> Download PDF
+            </button>
+          </div>
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {result.data.map((donor) => (
               <article key={donor.id} className="flex min-h-56 flex-col rounded-box border border-base-300 bg-base-100 p-5 shadow-sm sm:p-6">
