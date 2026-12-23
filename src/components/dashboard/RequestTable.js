@@ -120,7 +120,10 @@ export default function RequestTable({
           <tbody>
             {requests.map((row) => {
               const inProgress = row.status === "inprogress";
-              const hasDonor = Boolean(row.donorName || row.donorEmail);
+              // The assignment shows donor details (name, email) only while
+              // the request is in progress.
+              const showDonor =
+                inProgress && Boolean(row.donorName || row.donorEmail);
               const anyBusy = busyId !== null || deleting;
 
               return (
@@ -162,7 +165,7 @@ export default function RequestTable({
                     <RequestStatusBadge status={row.status} />
                   </td>
                   <td className="py-3.5">
-                    {hasDonor ? (
+                    {showDonor ? (
                       <div className="max-w-44">
                         <p className="font-medium text-secondary">
                           {row.donorName || "Donor"}
@@ -176,7 +179,11 @@ export default function RequestTable({
                     ) : (
                       <span
                         className="text-base-content/40"
-                        title="No donor yet"
+                        title={
+                          inProgress
+                            ? "No donor yet"
+                            : "Donor details show while the request is in progress"
+                        }
                       >
                         &mdash;
                       </span>

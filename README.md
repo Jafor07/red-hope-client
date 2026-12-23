@@ -27,7 +27,7 @@ The project is built in phases (see `AGENTS.md` and the build guide). Current st
 | 2 | Authentication (Better Auth + JWT) | ✅ Done |
 | 3 | Homepage, navbar, footer, contact form | ✅ Done |
 | 4 | Dashboard layout, guards, profile | ✅ Done |
-| 5 | Donation request CRUD | ⏳ Planned |
+| 5 | Donation request CRUD (create, my requests, edit, delete, status) | ✅ Done |
 | 6 | Public donation flow | ⏳ Planned |
 | 7 | Admin / volunteer management | ⏳ Planned |
 | 8 | Donor search | ⏳ Planned |
@@ -114,12 +114,14 @@ src/
     api/auth/[...all]/route.js      # Better Auth handler (sign-up, sign-in, token, jwks, ...)
     api/health/route.js             # health probe (server + database)
     dashboard/layout.js             # private dashboard frame: requireUser + DashboardShell (no public navbar)
-    dashboard/page.js               # dashboard home: welcome, workspace quick links, profile snapshot
+    dashboard/page.js               # dashboard home: welcome + role links + snapshot (+ donor recent requests)
     dashboard/profile/page.js       # profile (view-only until Edit; email always locked)
-    dashboard/my-donation-requests/page.js       # guarded placeholder (table in Phase 5)
-    dashboard/create-donation-request/page.js    # guarded placeholder, active users only (form in Phase 5)
+    dashboard/my-donation-requests/page.js       # own requests: filter, pagination, Done/Cancel/Edit/Delete/View
+    dashboard/create-donation-request/page.js    # create form, active users only (blocked -> /unauthorized)
+    dashboard/donation-requests/[id]/edit/page.js # owner or admin edit form (server guard + prefill)
     dashboard/all-blood-donation-request/page.js # guarded placeholder, admin + volunteer (table in Phase 7)
     dashboard/all-users/page.js     # guarded placeholder, admin only (table in Phase 7)
+    (site)/donation-requests/[id]/page.js        # logged-in details route (summary + Phase 6 placeholder for Donate)
     unauthorized/page.js            # shown when a role/account status is not allowed
     globals.css                     # Tailwind 4 import, daisyUI 5 theme, fonts mapping
     layout.js                       # root layout, Sora + Figtree fonts, metadata, toaster
@@ -135,6 +137,13 @@ src/
     dashboard/DashboardShell.js     # navy sidebar (off-canvas drawer below `lg`) + content area
     dashboard/PageHeader.js         # consistent eyebrow + Sora heading + description block
     dashboard/ProfileForm.js        # view-only profile form, Edit -> Save/Cancel, avatar upload
+    dashboard/RequestForm.js        # create/edit donation request form (read-only requester, dynamic upazila)
+    dashboard/RequestTable.js       # shared request table: Done/Cancel/Edit/Delete (modal)/View
+    dashboard/RequestStatusBadge.js # pending amber / in progress blue / done green / canceled grey
+    dashboard/ConfirmDialog.js      # accessible confirmation modal (Escape, overlay, scroll lock)
+    dashboard/RequestListSkeleton.js# table-shaped loading skeleton
+    dashboard/RecentRequests.js     # donor dashboard: latest 3 own requests + "View my all request"
+    dashboard/MyRequestsView.js     # My Donation Requests: filter, pagination (10/page), states
     dashboard/ComingSoonPanel.js    # temporary panel for later-phase dashboard pages
     site/Navbar.js                  # public navbar (guest / logged-in variants, menu below `lg`)
     site/UserMenu.js                # avatar dropdown: Dashboard + Logout
@@ -151,13 +160,14 @@ src/
     auth.js                         # server-only Better Auth config (MongoDB adapter, JWT plugin)
     auth-client.js                  # browser auth client (React + jwtClient)
     bloodCompatibility.js           # ABO/Rh red-cell donor <-> recipient tables
-    constants.js                    # blood groups, roles, statuses, role labels, password length
+    constants.js                    # blood groups, roles, statuses, request status labels/limits, password length
     dashboardNav.js                 # sidebar link groups filtered by role/status
-    format.js                       # formatDate helper (Bangladesh time)
+    format.js                       # formatDate, formatDateOnly, formatTime, todayInDhaka helpers
     imgbb.js                        # avatar validation + ImageBB upload
     locations.js                    # district/upazila helpers and pair validation
     mongodb.js                      # shared MongoClient for Better Auth / server code
     redirect.js                     # getSafeNextPath (blocks open redirects)
+    requests.js                     # server-only donationRequests lookup for page guards/prefill
     session.js                      # server-only getSession / requireUser / redirectIfLoggedIn
     site.js                         # contact phone/email/social placeholders (edit before launch)
     validation.js                   # client-side form checks (UX only)
@@ -185,7 +195,7 @@ src/
 - **Footer**: navy footer with brand blurb, X (`FaXTwitter` from `react-icons/fa6`), mail and phone buttons, explore links, "Get involved" links and contact details.
 - **Placeholder contact details**: the phone number, email, location and X link in `src/lib/site.js` are placeholders. Replace them there (one file) before launch.
 - **Favicon**: `src/app/icon.svg` (crimson drop on navy) replaces Next.js's default favicon.
-- **Not built yet**: `/donation-requests` (Phase 6), `/search` (Phase 8) and `/funding` (Phase 9) are linked from the navbar/banner as required by the brief, but those pages arrive in their phases — until then they show the 404 page. Dashboard pages whose real content comes later are present as guarded placeholders (see Phase 4 below).
+- **Not built yet**: `/donation-requests` (Phase 6), `/search` (Phase 8) and `/funding` (Phase 9) are linked from the navbar/banner as required by the brief, but those pages arrive in their phases — until then they show the 404 page. The public pending list arrives in Phase 6, and `/dashboard/all-blood-donation-request` + `/dashboard/all-users` remain guarded placeholders until Phase 7.
 
 ## Dashboard and profile (Phase 4)
 
@@ -211,7 +221,7 @@ The dashboard lives in `src/app/dashboard/` — **outside** the `(site)` group �
   - `src/proxy.js` (Next.js 16's Proxy, the new name for middleware) runs for `/dashboard/:path*` and overwrites the request header `x-pathname` with the requested pathname. The dashboard layout passes that path to `requireUser({ next })`, so a logged-out visitor to `/dashboard/profile` is sent to `/login?next=%2Fdashboard%2Fprofile` and returns there after login. Any `x-pathname` sent by the browser is overwritten.
   - The layout (`src/app/dashboard/layout.js`) requires a session; **every** dashboard page also calls `requireUser({ roles, next })` itself, so typing a URL by hand is checked on the server on every request. A disallowed role is redirected to `/unauthorized`. The create page additionally requires `user.status === "active"`; blocked accounts are redirected to `/unauthorized`.
   - Blocked users can still log in and use the dashboard and profile. They see a "Your account is blocked" notice in the shell, no *Create Donation Request* link, and cannot open the create page. (The API enforces the same rule when requests and donations are added in Phases 5–6.)
-- **Dashboard home** (`/dashboard`): welcome banner with the user's name, role and active/blocked status, a "Your workspace" grid of the links available to that role, and a profile snapshot (name, email, blood group, location, role) with a shortcut to the profile page. The donor's 3 recent requests table (Phase 5) and the admin/volunteer statistic cards and chart (Phase 7) are intentionally not faked here — they arrive with the request/funding data.
+- **Dashboard home** (`/dashboard`): welcome banner with the user's name, role and active/blocked status, a "Your workspace" grid of the links available to that role, and a profile snapshot (name, email, blood group, location, role) with a shortcut to the profile page. Donors also get **Recent donation requests** (see Phase 5 below). The admin/volunteer statistic cards and chart (Phase 7) are intentionally not faked here — they arrive with the management data.
 - **Profile** (`/dashboard/profile`, every role):
   - A single form shows avatar, name, email, blood group, district, upazila, role/status badges and "Member since".
   - It starts **read-only**: all fields are disabled, there is no Save button, and an **Edit profile** button sits at the top of the form.
@@ -219,7 +229,26 @@ The dashboard lives in `src/app/dashboard/` — **outside** the `(site)` group �
   - **Email is never editable** — the input stays disabled + read-only in edit mode with a lock icon and the hint "Your email is used to log in and can't be changed." Role and account status are also read-only (shown in an info note); they can only be changed by an admin in Phase 7.
   - Saving validates on the client (inline messages + error toast), uploads a newly chosen photo to ImageBB only when Save is clicked, then calls `authClient.updateUser({ name, image, bloodGroup, district, upazila })`. Email, role and status are never sent. On success a toast says "Profile updated", the form returns to its read-only state with the Edit button again, and `router.refresh()` updates the sidebar, top bar and dashboard snapshot. On failure the server message is shown and toasted.
   - The Better Auth update hook (`src/lib/auth.js`) repeats every check on the server: name 2–80 characters, `https://` image URL, upazila belongs to the district, and `role`/`status`/`email` are rejected with 400 even when sent directly to `/api/auth/update-user`.
-- **Placeholder pages**: `/dashboard/my-donation-requests` (Phase 5), `/dashboard/create-donation-request` (Phase 5), `/dashboard/all-blood-donation-request` (Phase 7) and `/dashboard/all-users` (Phase 7) already exist with their real guards and sidebar links, and show a clearly marked "arrives in Phase 5/7" panel instead of fake data. `/dashboard/donation-requests/[id]/edit` will be added in Phase 5.
+- **Placeholder pages**: `/dashboard/all-blood-donation-request` and `/dashboard/all-users` already exist with their real guards and sidebar links, and show a clearly marked "arrives in Phase 7" panel instead of fake data.
+
+## Donation requests (Phase 5)
+
+Pages talk to the Express API (`src/lib/api.js` sends the Better Auth JWT; validation errors from the API are attached as `error.errors` and shown next to the fields).
+
+- **Create** (`/dashboard/create-donation-request`, logged in + active only; blocked accounts go to `/unauthorized`):
+  - Requester name and email are read-only and come from the session on the server; they are never typed or sent. The form sends only the nine form fields — there is **no status field**; the API always stores `pending`, the requester from the token and empty donor fields.
+  - Fields: recipient name, recipient district, recipient upazila (loads the chosen district's upazilas; changing district resets it), blood group (shows the drop badge preview), hospital name, full address, donation date (`min` = today in Asia/Dhaka, UX only), donation time (24h `HH:mm`), message (with `n/1000` counter).
+  - Client checks in `validateRequestForm` (`src/lib/validation.js`) mirror the server limits (`REQUEST_LIMITS`). On submit all errors show inline with `aria-invalid`/`aria-describedby`, an alert banner, an error toast and focus on the first invalid field. Success toasts "Donation request created" and goes to *My Donation Requests*.
+- **My Donation Requests** (`/dashboard/my-donation-requests`, every logged-in role): the caller's own requests from `GET /api/donation-requests/mine` — status filter (All / Pending / In progress / Done / Canceled), pagination 10 per page (page numbers, Previous/Next, "Showing a–b of n requests"), loading skeleton, empty state (changes for a blocked account, and offers *Show all requests* when a filter has no matches) and an error state with **Try again**. Changing the filter resets to page 1; deleting the last row on a page jumps back to the last page with data. Blocked accounts can still manage earlier requests but see no create button.
+- **Table** (`RequestTable`, shared by the dashboard section and this page): Recipient (+ hospital), Location (upazila, district), Date, Time, Blood group (drop badge + text), Status badge, Donor (name + email **only while `inprogress`**, otherwise "—"), Actions. The wrapper scrolls sideways on phones so the page itself never scrolls horizontally.
+  - **Done / Cancel** buttons appear only while the status is `inprogress`; both call `PATCH /api/donation-requests/:id/status`. Pending, done and canceled rows show neither.
+  - **Edit** opens `/dashboard/donation-requests/[id]/edit`; **Delete** opens a confirmation modal (focus starts on *Keep request*, Escape/overlay/close cancel, background scroll locked) and only then calls `DELETE`; **View** opens `/donation-requests/[id]`.
+  - Every success and failure shows a toast. A 404/409 response refreshes the list because the row was changed elsewhere.
+- **Recent requests on the donor dashboard** (`RecentRequests`, donor role only): fetches `GET /api/donation-requests/mine?limit=3` and shows the latest three requests in the same table with a **View my all request** button → `/dashboard/my-donation-requests`. While loading a skeleton shows; on error a message + **Try again**; when the donor has no requests the whole section is hidden.
+- **Edit** (`/dashboard/donation-requests/[id]/edit`): a server component reads the request and allows only its owner or an admin — anyone else (including volunteers) is redirected to `/unauthorized`; a missing or malformed id shows the 404 page. The form is prefilled (requester read-only, `Update donation request` button, a note when the request is not pending), never includes status, and sends `PATCH /api/donation-requests/:id` with only the nine form fields. On success it toasts "Donation request updated" and returns to *My Donation Requests* (or to *All Donation Requests* when an admin edited someone else's request). The sidebar keeps *My Donation Requests* highlighted via the `match` prefixes in `dashboardNav.js`.
+- **Details route** (`/donation-requests/[id]`, logged in only): for now it shows the recipient, hospital, location, date/time, status and requester plus a clearly marked **Phase 6** panel; the full details and the Donate button + modal arrive in Phase 6. The route exists now so the **View** buttons open a real, guarded page.
+- **Server-side enforcement**: every rule is repeated by the Express API (active-only create, owner-or-admin edit/delete, owner/volunteer/admin status changes only from `inprogress`, whitelisted body fields, validated district/upazila pairs and dates). The `requests.js` server helper is used only for page guards and prefill, never to write.
+- **Accessibility/UX**: helper text and error ids are wired with `aria-describedby`, the table has a caption, page buttons use `aria-current="page"`, and the API errors surface as both inline text and toasts.
 
 ## Role rules (enforced on the server)
 
