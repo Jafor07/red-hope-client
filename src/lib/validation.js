@@ -1,5 +1,9 @@
-import { BLOOD_GROUPS, PASSWORD_MIN_LENGTH } from "./constants";
-import { getUpazilasByDistrictName } from "./locations";
+import {
+  BLOOD_GROUPS,
+  PASSWORD_MIN_LENGTH,
+  REQUEST_LIMITS,
+} from "./constants";
+import { districts, getUpazilasByDistrictName } from "./locations";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -120,6 +124,93 @@ export function validateLoginForm(values) {
   }
   if (!values.password) {
     errors.password = "Enter your password.";
+  }
+
+  return errors;
+}
+
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function isRealDate(value) {
+  if (!DATE_PATTERN.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+/**
+ * Client-side checks for the create / edit donation request form (UX only).
+ * The Express API repeats every check on the server.
+ */
+export function validateRequestForm(values) {
+  const errors = {};
+
+  const recipientName = values.recipientName?.trim() ?? "";
+  if (recipientName.length < REQUEST_LIMITS.recipientNameMin) {
+    errors.recipientName = "Enter the recipient's name (at least 2 characters).";
+  } else if (recipientName.length > REQUEST_LIMITS.recipientNameMax) {
+    errors.recipientName = "Recipient name must be 80 characters or fewer.";
+  }
+
+  const district = values.recipientDistrict?.trim() ?? "";
+  if (!district) {
+    errors.recipientDistrict = "Select the recipient's district.";
+  } else if (!districts.some((item) => item.name === district)) {
+    errors.recipientDistrict = "Select a valid district.";
+  }
+
+  const upazila = values.recipientUpazila?.trim() ?? "";
+  if (!upazila) {
+    errors.recipientUpazila = "Select the recipient's upazila.";
+  } else if (
+    district &&
+    !getUpazilasByDistrictName(district).some((item) => item.name === upazila)
+  ) {
+    errors.recipientUpazila = "Select a valid upazila for the recipient's district.";
+  }
+
+  const hospitalName = values.hospitalName?.trim() ?? "";
+  if (hospitalName.length < REQUEST_LIMITS.hospitalNameMin) {
+    errors.hospitalName = "Enter the hospital name (at least 2 characters).";
+  } else if (hospitalName.length > REQUEST_LIMITS.hospitalNameMax) {
+    errors.hospitalName = "Hospital name must be 120 characters or fewer.";
+  }
+
+  const address = values.address?.trim() ?? "";
+  if (address.length < REQUEST_LIMITS.addressMin) {
+    errors.address = "Enter the full address (at least 5 characters).";
+  } else if (address.length > REQUEST_LIMITS.addressMax) {
+    errors.address = "Address must be 200 characters or fewer.";
+  }
+
+  if (!BLOOD_GROUPS.includes(values.bloodGroup)) {
+    errors.bloodGroup = "Select the required blood group.";
+  }
+
+  const donationDate = values.donationDate?.trim() ?? "";
+  if (!donationDate) {
+    errors.donationDate = "Choose the donation date.";
+  } else if (!isRealDate(donationDate)) {
+    errors.donationDate = "Choose a valid donation date.";
+  }
+
+  const donationTime = values.donationTime?.trim() ?? "";
+  if (!donationTime) {
+    errors.donationTime = "Choose the donation time.";
+  } else if (!TIME_PATTERN.test(donationTime)) {
+    errors.donationTime = "Choose a valid time (HH:mm).";
+  }
+
+  const message = values.message?.trim() ?? "";
+  if (message.length < REQUEST_LIMITS.messageMin) {
+    errors.message = "Please write at least 10 characters about why blood is needed.";
+  } else if (message.length > REQUEST_LIMITS.messageMax) {
+    errors.message = "Message must be 1000 characters or fewer.";
   }
 
   return errors;

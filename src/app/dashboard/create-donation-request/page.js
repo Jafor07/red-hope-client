@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import ComingSoonPanel from "@/components/dashboard/ComingSoonPanel";
+import { FiArrowLeft } from "react-icons/fi";
 import PageHeader from "@/components/dashboard/PageHeader";
+import RequestForm from "@/components/dashboard/RequestForm";
 import { requireUser } from "@/lib/session";
 
 export const metadata = {
@@ -9,8 +10,10 @@ export const metadata = {
 };
 
 /**
- * Route guard is live in Phase 4: active accounts only (blocked accounts are
- * sent to /unauthorized). The request form arrives in Phase 5.
+ * Create donation request. Route guard: logged in AND an active account
+ * (blocked accounts are sent to /unauthorized). The requester fields are
+ * filled from the session on the server; the Express API also rejects
+ * blocked users and always sets status to "pending".
  */
 export default async function CreateDonationRequestPage() {
   const user = await requireUser({
@@ -26,25 +29,26 @@ export default async function CreateDonationRequestPage() {
       <PageHeader
         eyebrow="Donation requests"
         title="Create donation request"
-        description="Ask for blood with recipient, hospital, blood group, date and time details."
+        description="Ask for blood with the recipient, hospital, blood group, date and time. Every new request starts as pending so donors can respond."
+        actions={
+          <Link
+            href="/dashboard/my-donation-requests"
+            className="btn btn-ghost btn-sm gap-2"
+          >
+            <FiArrowLeft aria-hidden="true" />
+            My donation requests
+          </Link>
+        }
       />
-      <ComingSoonPanel
-        phase="Phase 5"
-        title="The request form arrives in Phase 5"
-        links={[{ href: "/dashboard", label: "Back to dashboard", primary: true }]}
-      >
-        <p>
-          In Phase 5 this page gets the full form: read-only requester name and
-          email, recipient name, district and upazila, hospital, full address,
-          blood group, donation date and time, and a message for donors. The
-          server will always set the requester from your session and the status
-          to <span className="font-semibold text-secondary">pending</span>.
-        </p>
-        <p>
-          Blocked accounts will not be able to submit a request until an admin
-          unblocks them.
-        </p>
-      </ComingSoonPanel>
+      <div className="mt-6">
+        <RequestForm
+          mode="create"
+          requester={{ name: user.name, email: user.email }}
+          cancelHref="/dashboard/my-donation-requests"
+          cancelLabel="Cancel"
+          redirectTo="/dashboard/my-donation-requests"
+        />
+      </div>
     </>
   );
 }

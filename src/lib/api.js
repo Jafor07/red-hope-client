@@ -46,6 +46,10 @@ export async function api(path, { method = "GET", body, token } = {}) {
   if (!response.ok) {
     const apiError = new Error(json.message || "Request failed");
     apiError.status = response.status;
+    // Validation errors from the API, e.g. { recipientName: "..." }.
+    if (json.errors && typeof json.errors === "object") {
+      apiError.errors = json.errors;
+    }
     throw apiError;
   }
 
