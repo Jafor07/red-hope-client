@@ -12,11 +12,12 @@ import {
 import CompatibilityChecker from "@/components/site/CompatibilityChecker";
 import ContactForm from "@/components/site/ContactForm";
 import HeroVisual from "@/components/site/HeroVisual";
+import Reveal from "@/components/site/Reveal";
 import { getCurrentUser } from "@/lib/session";
 import { SITE_CONTACT } from "@/lib/site";
 
 export const metadata = {
-  title: { absolute: "RoktoSetu — Blood Donation Platform" },
+  title: { absolute: "RoktoSetu - Blood Donation Platform" },
   description:
     "RoktoSetu connects patients in need with active blood donors across Bangladesh. Search donors by blood group, district and upazila, or join as a donor today.",
 };
@@ -69,9 +70,14 @@ export default async function HomePage() {
   return (
     <main className="flex-1">
       {/* Banner / hero */}
-      <section className="bg-secondary text-white">
-        <div className="mx-auto grid w-full max-w-7xl items-center gap-12 px-4 py-14 sm:px-6 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:px-8 lg:py-24">
-          <div>
+      <section className="relative isolate overflow-hidden bg-[linear-gradient(135deg,#14213D_0%,#1A2A4F_58%,#4A1424_100%)] text-white">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+          <div className="absolute -left-28 top-12 h-72 w-72 rounded-full border border-white/[0.07] bg-primary/[0.08] blur-[1px]" />
+          <div className="absolute right-[8%] top-[-10rem] h-[28rem] w-[28rem] rounded-full bg-primary/[0.12] blur-3xl" />
+          <div className="absolute bottom-10 left-[44%] h-20 w-20 rounded-full border border-white/[0.06] bg-[#C83B57]/10" />
+        </div>
+        <div className="relative mx-auto grid w-full max-w-7xl items-center gap-12 px-4 py-14 sm:px-6 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:px-8 lg:py-24">
+          <Reveal>
             <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/80">
               <span
                 className="h-1.5 w-1.5 rounded-full bg-[#5eead4]"
@@ -87,7 +93,7 @@ export default async function HomePage() {
 
             <p className="mt-5 max-w-xl text-base leading-7 text-white/70 sm:text-lg sm:leading-8">
               RoktoSetu links patients in need with active blood donors by
-              blood group, district and upazila — so help is never more than a
+              blood group, district and upazila - so help is never more than a
               few streets away.
             </p>
 
@@ -119,9 +125,11 @@ export default async function HomePage() {
                 </li>
               ))}
             </ul>
-          </div>
+          </Reveal>
 
-          <HeroVisual />
+          <Reveal delay={0.12}>
+            <HeroVisual />
+          </Reveal>
         </div>
       </section>
 
@@ -130,7 +138,7 @@ export default async function HomePage() {
         aria-labelledby="how-it-works-heading"
         className="border-b border-base-300 bg-base-100"
       >
-        <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
+        <Reveal className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
             How RoktoSetu works
           </p>
@@ -161,7 +169,7 @@ export default async function HomePage() {
               </li>
             ))}
           </ol>
-        </div>
+        </Reveal>
       </section>
 
       {/* Featured section: compatibility checker */}
@@ -171,7 +179,7 @@ export default async function HomePage() {
         className="scroll-mt-24"
       >
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-          <div className="max-w-2xl">
+          <Reveal className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
               Featured · Compatibility checker
             </p>
@@ -183,14 +191,14 @@ export default async function HomePage() {
             </h2>
             <p className="mt-3 text-base leading-7 text-base-content/65">
               Choose your blood group to see who can donate to you and who can
-              receive your red cells. It takes a second — and it might be the
+              receive your red cells. It takes a second - and it might be the
               most useful thing you check today.
             </p>
-          </div>
+          </Reveal>
 
-          <div className="mt-8">
+          <Reveal delay={0.08} className="mt-8">
             <CompatibilityChecker />
-          </div>
+          </Reveal>
         </div>
       </section>
 

@@ -1,3 +1,6 @@
+"use client";
+
+import { motion } from "framer-motion";
 import BloodBadge from "./BloodBadge";
 
 /**
@@ -11,10 +14,18 @@ export default function HeroVisual() {
       aria-hidden="true"
       className="relative mx-auto flex aspect-[5/4] w-full max-w-md select-none items-center justify-center lg:max-w-lg"
     >
-      {/* Bridge rings */}
-      <div className="absolute inset-[5%] rounded-full border border-dashed border-white/15" />
-      <div className="absolute inset-[21%] rounded-full border border-white/10" />
-      <div className="absolute inset-[35%] rounded-full bg-primary/25" />
+      {/* Subtle organic field */}
+      <div className="absolute inset-[5%] rounded-[42%_58%_55%_45%] border border-white/[0.10] rotate-6" />
+      <div className="absolute inset-[21%] rounded-[58%_42%_48%_52%] border border-white/[0.08] -rotate-6" />
+      <div className="absolute inset-[35%] rounded-full bg-primary/20 shadow-[0_0_50px_rgba(180,18,47,0.16)]" />
+      {["left-[12%] top-[30%] h-9 w-12 rotate-12", "right-[15%] top-[24%] h-7 w-10 -rotate-12", "bottom-[22%] left-[20%] h-6 w-9 rotate-[28deg]", "bottom-[18%] right-[24%] h-10 w-14 -rotate-[18deg]"].map((classes, index) => (
+        <motion.span
+          key={classes}
+          animate={{ y: [0, index % 2 ? 7 : -7, 0], x: [0, index % 2 ? -3 : 3, 0] }}
+          transition={{ duration: 5 + index, repeat: Infinity, ease: "easeInOut" }}
+          className={`absolute ${classes} rounded-[50%] border border-[#F5A5B2]/25 bg-gradient-to-br from-[#F4A0AC]/35 to-[#B4122F]/20 shadow-[inset_2px_2px_5px_rgba(255,255,255,0.12)]`}
+        />
+      ))}
 
       {/* Centre card */}
       <div className="relative z-10 w-60 rounded-box border border-white/20 bg-white p-5 text-secondary shadow-2xl sm:w-64 sm:p-6">
