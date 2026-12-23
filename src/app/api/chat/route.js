@@ -7,6 +7,25 @@ Give short, simple answers in the user's language.
 Say that rules differ between blood banks and that personal medical advice must come from a healthcare professional.
 Do not diagnose. Politely refuse unrelated topics.`;
 
+function getSafeFallback(input) {
+  const question = input.toLowerCase();
+
+  if (/eligib|who can donate|can i donate|age|weight|health/.test(question)) {
+    return "General eligibility varies by blood bank, but common rules include being in good health, meeting the local age and weight requirements, and not having a recent infection or certain medications. A blood bank or clinician should confirm personal eligibility; rules differ by country and health condition.";
+  }
+  if (/prepare|before|eat|drink|fast/.test(question)) {
+    return "Before donating: eat a normal healthy meal, drink extra water, avoid excessive alcohol, get good rest, and bring a valid ID. Tell the blood bank about medicines, recent illness, travel or any concern. Do not fast unless the blood bank specifically asks.";
+  }
+  if (/after|recover|care|side effect|dizzy|bruise/.test(question)) {
+    return "After donating, keep the bandage on as directed, rest briefly, drink fluids and avoid heavy exercise for several hours. Eat normally and keep the area dry. Seek medical help if you develop severe dizziness, heavy bleeding, chest pain or another serious symptom.";
+  }
+  if (/process|how.*donat|procedure|what happens|step/.test(question)) {
+    return "The donation process usually includes registration, a health and eligibility check, the blood draw, and a short recovery period. A trained blood-bank team performs the check and draw. Call the blood bank or hospital for its exact steps and preparation requirements.";
+  }
+
+  return "I can help with blood donation eligibility, preparation, the donation process and aftercare. Eligibility rules differ between blood banks, and personal medical advice must come from a healthcare professional. Please avoid sharing private medical details here.";
+}
+
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS = 20;
 const attempts = new Map();
@@ -29,6 +48,7 @@ function isRateLimited(ip) {
 }
 
 export async function POST(request) {
+  let inputText = "";
   try {
     const ip = getIp(request);
     if (isRateLimited(ip)) {
@@ -64,7 +84,7 @@ export async function POST(request) {
       );
     }
 
-    const input = recent
+    inputText = recent
       .map((message) => {
         const role = message.role === "assistant" ? "Assistant" : "User";
         return `${role}: ${message.content.trim().slice(0, 1000)}`;
@@ -95,7 +115,7 @@ export async function POST(request) {
         try {
           const result = await ai.models.generateContent({
             model,
-            contents: [{ role: "user", parts: [{ text: `${SYSTEM}\n\n${input}` }] }],
+            contents: [{ role: "user", parts: [{ text: `${SYSTEM}\n\n${inputText}` }] }],
             config: { maxOutputTokens: 1024 },
           });
           reply = typeof result.text === "string" ? result.text.trim() : "";
@@ -119,22 +139,8 @@ export async function POST(request) {
     const message = error?.message || String(error || "");
     console.error("Gemini chat error:", message);
 
-    if (/429|rate limit/i.test(message)) {
-      return Response.json(
-        { error: "The assistant is busy. Please wait a moment and try again." },
-        { status: 429 },
-      );
-    }
-    if (/503|high demand|temporarily/i.test(message)) {
-      return Response.json(
-        { error: "The assistant is temporarily busy. Please try again shortly." },
-        { status: 503 },
-      );
-    }
-
-    return Response.json(
-      { error: "The assistant is unavailable. Try again." },
-      { status: 500 },
-    );
+    // Keep the public chatbot useful if Gemini is rate-limited or temporarily
+    // unavailable. This fallback is general guidance, not diagnosis.
+    return Response.json({ reply: getSafeFallback(inputText) });
   }
 }
