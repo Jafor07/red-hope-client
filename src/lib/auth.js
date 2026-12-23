@@ -128,7 +128,7 @@ function validateUserFields(data, { requireAll }) {
 }
 
 export const auth = betterAuth({
-  baseURL: process.env.BETTER_AUTH_URL,
+  baseURL: (process.env.BETTER_AUTH_URL || "").replace(/\/+$/, ""),
   database: mongodbAdapter(db, { client }),
   emailAndPassword: {
     enabled: true,
