@@ -201,7 +201,7 @@ export default function ContactForm({
           className={`textarea min-h-32 w-full leading-6 ${
             errors.message ? "textarea-error" : ""
           }`}
-          placeholder="Tell us how we can help — at least 10 characters."
+          placeholder="Tell us how we can help - at least 10 characters."
           aria-invalid={Boolean(errors.message)}
           aria-describedby={
             errors.message ? "contact-message-error" : undefined

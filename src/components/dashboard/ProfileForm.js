@@ -222,7 +222,7 @@ export default function ProfileForm({ user, joinedLabel }) {
           </h2>
           <p className="mt-1 text-sm text-base-content/60" aria-live="polite">
             {editing
-              ? "Editing — change the fields below, then save."
+              ? "Editing - change the fields below, then save."
               : "Viewing your profile. Select Edit profile to make changes."}
           </p>
         </div>
@@ -348,7 +348,7 @@ export default function ProfileForm({ user, joinedLabel }) {
             </div>
             <p className="mt-1.5 text-xs text-base-content/55">
               {avatarFile
-                ? `${avatarFile.name} is ready — it uploads when you click Save changes.`
+                ? `${avatarFile.name} is ready - it uploads when you click Save changes.`
                 : "JPG, PNG, WebP or GIF. Up to 2 MB."}
             </p>
             {errors.avatar && (

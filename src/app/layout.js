@@ -16,7 +16,7 @@ const sora = Sora({
 
 export const metadata = {
   title: {
-    default: "RoktoSetu — Blood Donation Platform",
+    default: "RoktoSetu - Blood Donation Platform",
     template: "%s | RoktoSetu",
   },
   description:

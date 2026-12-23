@@ -33,7 +33,7 @@ export default function Footer() {
             <p className="mt-4 max-w-sm text-sm leading-6 text-white/65">
               RoktoSetu is a bridge between blood donors and patients across
               Bangladesh. Find the right blood group near you, post a request,
-              or join as a donor — every drop counts.
+              or join as a donor - every drop counts.
             </p>
             <div className="mt-5 flex items-center gap-2.5">
               <a
