@@ -12,7 +12,7 @@ import RequestStatusBadge from "./RequestStatusBadge";
 
 /**
  * Donation request table shared by the donor dashboard, "My Donation
- * Requests" and (from Phase 7) the admin/volunteer "All Donation Requests".
+ * Requests" and the admin/volunteer "All Donation Requests".
  *
  * Actions:
  * - Done / Cancel: only while the request is in progress.
@@ -20,7 +20,7 @@ import RequestStatusBadge from "./RequestStatusBadge";
  * - Delete: asks for confirmation in a modal first.
  * - View: opens the private details page /donation-requests/[id].
  *
- * `allowStatus`, `allowEdit` and `allowDelete` let Phase 7 give volunteers
+ * `allowStatus`, `allowEdit` and `allowDelete` give staff roles
  * status actions only. The API repeats every permission check on the server.
  */
 export default function RequestTable({

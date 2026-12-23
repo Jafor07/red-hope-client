@@ -4,7 +4,7 @@ import { db, hasMongoConfig } from "@/lib/mongodb";
 export const dynamic = "force-dynamic";
 
 /**
- * Phase 1 health probe. Reports whether the Next.js server is up and whether
+ * Health probe. Reports whether the Next.js server is up and whether
  * the MongoDB connection works. Never returns credentials or error details.
  */
 export async function GET() {

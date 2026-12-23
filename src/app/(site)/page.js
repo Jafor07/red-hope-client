@@ -77,7 +77,7 @@ export default async function HomePage() {
           <div className="absolute bottom-10 left-[44%] h-20 w-20 rounded-full border border-white/[0.06] bg-[#C83B57]/10" />
         </div>
         <div className="relative mx-auto grid w-full max-w-7xl items-center gap-12 px-4 py-14 sm:px-6 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:px-8 lg:py-24">
-          <Reveal>
+          <Reveal immediate>
             <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/80">
               <span
                 className="h-1.5 w-1.5 rounded-full bg-[#5eead4]"
@@ -127,7 +127,7 @@ export default async function HomePage() {
             </ul>
           </Reveal>
 
-          <Reveal delay={0.12}>
+          <Reveal delay={0.12} immediate>
             <HeroVisual />
           </Reveal>
         </div>

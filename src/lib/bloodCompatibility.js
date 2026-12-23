@@ -3,7 +3,7 @@ import { BLOOD_GROUPS } from "./constants";
 /**
  * Red-cell compatibility: donor group -> recipient groups it can give to.
  * Source: standard ABO/Rh red-cell compatibility table (also used in the
- * build guide). The hospital always cross-matches before a transfusion.
+ * project guide). The hospital always cross-matches before a transfusion.
  */
 export const CAN_GIVE_TO = {
   "O-": ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"],

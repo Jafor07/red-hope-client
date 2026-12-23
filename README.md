@@ -34,11 +34,13 @@ Finding a matching donor in an emergency is hard. RoktoSetu gives people one pla
 - **Framework:** Next.js 16 (App Router, JavaScript only - no TypeScript)
 - **Styling:** Tailwind CSS 4 + daisyUI 5 (configured in `src/app/globals.css`)
 - **Fonts:** Sora (headings) and Figtree (body) via `next/font`
-- **Auth (Phase 2):** Better Auth with the MongoDB adapter and JWT plugin
+- **Authentication:** Better Auth with the MongoDB adapter and JWT plugin
 - **Database:** MongoDB Atlas (`mongodb` driver v7, shared with the server)
-- **Payments (Phase 9):** Stripe Checkout (test mode, hosted checkout)
+- **Payments:** Stripe Checkout (test mode, hosted checkout)
 - **Images:** ImageBB for avatar uploads
-- **Chatbot (Phase 10):** Gemini via `@google/genai` (server route)
+- **Chatbot:** Gemini via `@google/genai` (server route)
+- **Animations:** Framer Motion for restrained entrance and hover motion
+- **Search PDF:** jsPDF and jsPDF-AutoTable for formatted donor-result exports
 - **UI extras:** `react-icons`, `react-hot-toast`
 
 ### npm packages
@@ -50,6 +52,8 @@ Finding a matching donor in an emergency is hard. RoktoSetu gives people one pla
 | `mongodb` (v7) | Better Auth MongoDB adapter and health check |
 | `tailwindcss`, `@tailwindcss/turbopack`, `daisyui` | Styling and theme |
 | `@google/genai` | Gemini chatbot route |
+| `framer-motion` | Subtle hero, reveal and interaction animation |
+| `jspdf`, `jspdf-autotable` | Downloadable PDF tables for donor search results |
 | `react-hot-toast` | Success / error notifications |
 | `react-icons` | Icons (including the X logo) |
 | `eslint`, `eslint-config-next` | Linting |
@@ -89,13 +93,13 @@ Copy `.env.example` to `.env.local`. **Never commit `.env.local`** - only `.env.
 | `BETTER_AUTH_SECRET` | Yes | 32+ random characters; used by Better Auth |
 | `BETTER_AUTH_URL` | Yes | Public URL of this client, e.g. `http://localhost:3000` (no trailing slash) |
 | `NEXT_PUBLIC_API_URL` | Yes | Express API URL, e.g. `http://localhost:5000` |
-| `NEXT_PUBLIC_IMGBB_API_KEY` | Phase 2 | ImageBB API key for avatar uploads |
-| `GEMINI_API_KEY` | Phase 10 | Server-only Gemini API key |
-| `GEMINI_MODEL` | Phase 10 | Gemini model name, default `gemini-3.5-flash-lite` |
+| `NEXT_PUBLIC_IMGBB_API_KEY` | Yes | ImageBB API key for avatar uploads |
+| `GEMINI_API_KEY` | Optional | Server-only Gemini API key |
+| `GEMINI_MODEL` | Optional | Gemini model name, default `gemini-3.5-flash-lite` |
 
 The client and server must use the **same** `MONGODB_URI` and `DB_NAME`. On production, `BETTER_AUTH_URL` must be the exact client origin and the server's `CLIENT_URL` must equal it.
 
-## Phase 11 - deployment checklist
+## Deployment checklist
 
 Deploy the Express API first, then the Next.js client.
 
@@ -180,7 +184,7 @@ src/
     validation.js                   # client-side form checks (UX only)
 ```
 
-## Authentication (Phase 2)
+## Authentication
 
 - **Register** (`/register`, guests only): email, name, avatar (uploaded to ImageBB, saved as `data.display_url`), blood group, district, upazila (upazila list depends on the chosen district), password (8+ characters) and confirm password. After sign-up the user is logged in and sent to `/dashboard`.
 - **Login** (`/login`, guests only): email and password. `?next=/some-path` is honoured only when it is a same-site path (starts with `/`, not `//`); anything else falls back to `/dashboard`.
@@ -192,7 +196,7 @@ src/
 - No social login, email verification or password reset (per the assignment). The first admin is created by changing `role` to `"admin"` directly in the `user` collection in MongoDB Atlas.
 - A blocked user can still log in; the status check happens on protected actions (server API + guards) so blocking takes effect on the next request.
 
-## Home page and site layout (Phase 3)
+## Home page and site layout
 
 - **Navbar** (`src/components/site/Navbar.js`): guests see the logo, *Donation Requests*, *Find Donors* and **Login**; logged-in users also see *Funding* and an avatar menu with **Dashboard** and **Logout**. The session is read on the server in `src/app/(site)/layout.js`. Below the `lg` breakpoint everything collapses into a menu button so links never wrap on tablets and phones.
 - **Banner**: navy hero with the heading "Give someone another tomorrow.", **Join as a donor** → `/register` and **Search Donors** → `/search`, plus a decorative blood-bridge illustration.
@@ -203,7 +207,7 @@ src/
 - **Favicon**: `src/app/icon.svg` (crimson drop on navy) replaces Next.js's default favicon.
 - **Gemini assistant**: a public floating assistant is available on public-site pages. It uses server-only `GEMINI_API_KEY`, returns blood-donation guidance, shows loading/error states, and is rate-limited per IP.
 
-## Dashboard and profile (Phase 4)
+## Dashboard and profile
 
 The dashboard lives in `src/app/dashboard/` - **outside** the `(site)` group - so it never shows the public navbar or footer. It is a full-width layout: a navy sidebar with the content area beside it.
 
@@ -226,18 +230,18 @@ The dashboard lives in `src/app/dashboard/` - **outside** the `(site)` group - s
 - **Guards**:
   - `src/proxy.js` (Next.js 16's Proxy, the new name for middleware) runs for `/dashboard/:path*` and overwrites the request header `x-pathname` with the requested pathname. The dashboard layout passes that path to `requireUser({ next })`, so a logged-out visitor to `/dashboard/profile` is sent to `/login?next=%2Fdashboard%2Fprofile` and returns there after login. Any `x-pathname` sent by the browser is overwritten.
   - The layout (`src/app/dashboard/layout.js`) requires a session; **every** dashboard page also calls `requireUser({ roles, next })` itself, so typing a URL by hand is checked on the server on every request. A disallowed role is redirected to `/unauthorized`. The create page additionally requires `user.status === "active"`; blocked accounts are redirected to `/unauthorized`.
-  - Blocked users can still log in and use the dashboard and profile. They see a "Your account is blocked" notice in the shell, no *Create Donation Request* link, and cannot open the create page. (The API enforces the same rule when requests and donations are added in Phases 5–6.)
-- **Dashboard home** (`/dashboard`): welcome banner with the user's name, role and active/blocked status, a "Your workspace" grid of the links available to that role, and a profile snapshot (name, email, blood group, location, role) with a shortcut to the profile page. Donors also get **Recent donation requests** (see Phase 5 below). The admin/volunteer statistic cards and chart (Phase 7) are intentionally not faked here - they arrive with the management data.
+  - Blocked users can still log in and use the dashboard and profile. They see a "Your account is blocked" notice in the shell, no *Create Donation Request* link, and cannot open the create page. The API enforces the same rule for creating requests and accepting donations.
+- **Dashboard home** (`/dashboard`): welcome banner with the user's name, role and active/blocked status, a "Your workspace" grid of the links available to that role, and a profile snapshot (name, email, blood group, location, role) with a shortcut to the profile page. Donors get recent donation requests. Admin and volunteer dashboards include live funding/request totals and an interactive daily, weekly or monthly donation-request chart.
 - **Profile** (`/dashboard/profile`, every role):
   - A single form shows avatar, name, email, blood group, district, upazila, role/status badges and "Member since".
   - It starts **read-only**: all fields are disabled, there is no Save button, and an **Edit profile** button sits at the top of the form.
   - Clicking **Edit profile** unlocks name, blood group, district, upazila and the *Change photo* picker, and replaces Edit with **Save changes** + **Cancel**. Changing the district resets the upazila list. Cancel restores the saved values.
-  - **Email is never editable** - the input stays disabled + read-only in edit mode with a lock icon and the hint "Your email is used to log in and can't be changed." Role and account status are also read-only (shown in an info note); they can only be changed by an admin in Phase 7.
+  - **Email is never editable** - the input stays disabled + read-only in edit mode with a lock icon and the hint "Your email is used to log in and can't be changed." Role and account status are also read-only and can only be changed by an admin.
   - Saving validates on the client (inline messages + error toast), uploads a newly chosen photo to ImageBB only when Save is clicked, then calls `authClient.updateUser({ name, image, bloodGroup, district, upazila })`. Email, role and status are never sent. On success a toast says "Profile updated", the form returns to its read-only state with the Edit button again, and `router.refresh()` updates the sidebar, top bar and dashboard snapshot. On failure the server message is shown and toasted.
   - The Better Auth update hook (`src/lib/auth.js`) repeats every check on the server: name 2–80 characters, `https://` image URL, upazila belongs to the district, and `role`/`status`/`email` are rejected with 400 even when sent directly to `/api/auth/update-user`.
 - **Admin/volunteer management pages**: `/dashboard/all-blood-donation-request` provides live staff request tables and status actions; `/dashboard/all-users` provides live user search/filter, status controls and role promotion/demotion controls for admins only.
 
-## Donation requests (Phase 5)
+## Donation requests
 
 Pages talk to the Express API (`src/lib/api.js` sends the Better Auth JWT; validation errors from the API are attached as `error.errors` and shown next to the fields).
 
@@ -256,7 +260,7 @@ Pages talk to the Express API (`src/lib/api.js` sends the Better Auth JWT; valid
 - **Server-side enforcement**: every rule is repeated by the Express API (active-only create, owner-or-admin edit/delete, owner/volunteer/admin status changes only from `inprogress`, whitelisted body fields, validated district/upazila pairs and dates). The `requests.js` server helper is used only for page guards and prefill, never to write.
 - **Accessibility/UX**: helper text and error ids are wired with `aria-describedby`, the table has a caption, page buttons use `aria-current="page"`, and the API errors surface as both inline text and toasts.
 
-## Public donation flow (Phase 6)
+## Public donation flow
 
 - `/donation-requests` is public and lists only pending requests from `GET /api/donation-requests/public?page=&limit=`. The client fetches it with `{ public: true }` so `api()` does not ask for a JWT for this anonymous route. Cards show recipient, location, blood group, date and time, and **View request**. The page has loading skeleton, empty state, clear error + **Try again**, and pagination at 10 per page.
 - `/donation-requests/[id]` is private. Logged-out visitors are sent to `/login?next=<requested details path>` and return after login.

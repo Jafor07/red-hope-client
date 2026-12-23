@@ -57,6 +57,14 @@ export default async function DonationRequestDetailsPage({ params }) {
 
             <dl className="mt-6 grid gap-x-6 gap-y-5 text-sm sm:grid-cols-2">
               <div>
+                <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-base-content/45">Requester name</dt>
+                <dd className="mt-1 font-medium text-secondary">{doc.requesterName}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-base-content/45">Requester email</dt>
+                <dd className="mt-1 break-all font-medium text-secondary">{doc.requesterEmail}</dd>
+              </div>
+              <div>
                 <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-base-content/45">Recipient</dt>
                 <dd className="mt-1 font-semibold text-secondary">{doc.recipientName}</dd>
               </div>

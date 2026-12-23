@@ -28,7 +28,7 @@ const ROLE_INTRO = {
  * - Donor: their latest three own requests in a table (the section is hidden
  *   when there are none) with a "View my all request" button.
  * - Admin and volunteer: statistic cards (total donors, total funding, total
- *   requests) and a chart arrive in Phase 7 with the management data.
+ *   requests) and a chart are part of the management overview.
  */
 export default async function DashboardPage() {
   const user = await requireUser({ next: "/dashboard" });
