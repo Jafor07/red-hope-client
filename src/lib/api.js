@@ -33,6 +33,7 @@ export async function api(path, { method = "GET", body, token, public: isPublic 
   try {
     response = await fetch(apiUrl(path), {
       method,
+      cache: "no-store",
       headers: {
         ...(body !== undefined && { "Content-Type": "application/json" }),
         ...(jwt && { Authorization: `Bearer ${jwt}` }),

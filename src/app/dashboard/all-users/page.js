@@ -4,6 +4,9 @@ import { requireUser } from "@/lib/session";
 
 export const metadata = { title: "All Users" };
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export default async function AllUsersPage() {
   const user = await requireUser({ roles: ["admin"], next: "/dashboard/all-users" });
 
