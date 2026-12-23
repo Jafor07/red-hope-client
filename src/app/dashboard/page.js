@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FiEdit2, FiFileText, FiPlus, FiUser } from "react-icons/fi";
 import { DropIcon } from "@/components/BrandMark";
+import RecentRequests from "@/components/dashboard/RecentRequests";
 import BloodBadge from "@/components/site/BloodBadge";
 import { ROLE_LABELS } from "@/lib/constants";
 import { getDashboardLinks } from "@/lib/dashboardNav";
@@ -20,10 +21,13 @@ const ROLE_INTRO = {
 };
 
 /**
- * Dashboard home (Phase 4).
- * Welcome section with the signed-in user's name and role, role-based quick
- * links and a snapshot of the account. Donor recent requests arrive in
- * Phase 5 and the admin/volunteer statistic cards and chart in Phase 7.
+ * Dashboard home.
+ * - Every role: welcome section with the signed-in user's name and role,
+ *   role-based quick links and a snapshot of the account.
+ * - Donor: their latest three own requests in a table (the section is hidden
+ *   when there are none) with a "View my all request" button.
+ * - Admin and volunteer: statistic cards (total donors, total funding, total
+ *   requests) and a chart arrive in Phase 7 with the management data.
  */
 export default async function DashboardPage() {
   const user = await requireUser({ next: "/dashboard" });
@@ -95,6 +99,9 @@ export default async function DashboardPage() {
           </div>
         </div>
       </section>
+
+      {/* Donor dashboard: latest three own requests (hidden when there are none) */}
+      {user.role === "donor" && <RecentRequests />}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         {/* Role-based quick links */}

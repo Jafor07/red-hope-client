@@ -1,4 +1,6 @@
-import ComingSoonPanel from "@/components/dashboard/ComingSoonPanel";
+import Link from "next/link";
+import { FiPlus } from "react-icons/fi";
+import MyRequestsView from "@/components/dashboard/MyRequestsView";
 import PageHeader from "@/components/dashboard/PageHeader";
 import { requireUser } from "@/lib/session";
 
@@ -7,30 +9,34 @@ export const metadata = {
 };
 
 /**
- * Route guard is live in Phase 4. The request table (status filter,
- * pagination, edit, delete, view) arrives in Phase 5.
+ * My Donation Requests (every logged-in role): the requests posted by this
+ * account, with a status filter, pagination, and Done / Cancel / Edit /
+ * Delete / View actions. Blocked accounts can still manage the requests they
+ * posted earlier, but the create button is hidden for them.
  */
 export default async function MyDonationRequestsPage() {
-  await requireUser({ next: "/dashboard/my-donation-requests" });
+  const user = await requireUser({ next: "/dashboard/my-donation-requests" });
+  const canCreate = user.status === "active";
 
   return (
     <>
       <PageHeader
         eyebrow="Donation requests"
         title="My donation requests"
-        description="Every request you have posted, with status filters, pagination and quick actions."
+        description="Track every request you have posted. Filter by status, then edit, delete or view a request, or mark an in-progress one as done or canceled."
+        actions={
+          canCreate ? (
+            <Link
+              href="/dashboard/create-donation-request"
+              className="btn btn-primary btn-sm gap-2"
+            >
+              <FiPlus aria-hidden="true" />
+              Create donation request
+            </Link>
+          ) : null
+        }
       />
-      <ComingSoonPanel
-        phase="Phase 5"
-        title="Your request table is next on the build plan"
-        links={[{ href: "/dashboard", label: "Back to dashboard", primary: true }]}
-      >
-        <p>
-          This page arrives in Phase 5 (donation requests). You will be able to
-          see the requests you posted in a table, filter them by status, and
-          edit, delete or view each one.
-        </p>
-      </ComingSoonPanel>
+      <MyRequestsView canCreate={canCreate} />
     </>
   );
 }
