@@ -2,7 +2,7 @@
 
 RoktoSetu ("blood bridge") is a blood donation platform that connects donors with people who need blood. This repository is the **Next.js 16 frontend**; the Express 5 API lives in the companion repository [`red-hope-server`](https://github.com/Jafor07/red-hope-server).
 
-- **Live URL:** _to be added after deployment (Phase 11)_
+- **Live URL:** https://red-hope-client-mu.vercel.app
 - **Backend repository:** https://github.com/Jafor07/red-hope-server
 - **Assignment:** Programming Hero Assignment 10 — Blood Donation Application (CAT_0002)
 
@@ -33,7 +33,7 @@ The project is built in phases (see `AGENTS.md` and the build guide). Current st
 | 8 | Donor search | ✅ Done |
 | 9 | Stripe funding | ✅ Done |
 | 10 | Gemini chatbot | ✅ Done |
-| 11 | Deployment and release readiness | ✅ Prepared |
+| 11 | Deployment and release readiness | ✅ Deployed |
 
 ## Tech stack
 
@@ -132,8 +132,8 @@ src/
     dashboard/my-donation-requests/page.js       # own requests: filter, pagination, Done/Cancel/Edit/Delete/View
     dashboard/create-donation-request/page.js    # create form, active users only (blocked -> /unauthorized)
     dashboard/donation-requests/[id]/edit/page.js # owner or admin edit form (server guard + prefill)
-    dashboard/all-blood-donation-request/page.js # guarded placeholder, admin + volunteer (table in Phase 7)
-    dashboard/all-users/page.js     # guarded placeholder, admin only (table in Phase 7)
+    dashboard/all-blood-donation-request/page.js # live table, admin + volunteer
+    dashboard/all-users/page.js     # live role/status management, admin only
     (site)/donation-requests/page.js               # public pending requests list (cards + pagination)
     (site)/donation-requests/[id]/page.js          # private details + donor info + Donate dialog
     unauthorized/page.js            # shown when a role/account status is not allowed

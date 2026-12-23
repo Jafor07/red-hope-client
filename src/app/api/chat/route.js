@@ -80,35 +80,39 @@ export async function POST(request) {
     }
 
     const ai = new GoogleGenAI({ apiKey });
-    const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+    const configuredModel = process.env.GEMINI_MODEL?.trim();
+    const models = [...new Set([
+      configuredModel,
+      "gemini-3.5-flash-lite",
+      "gemini-2.0-flash",
+    ].filter(Boolean))];
 
     let reply = "";
     let lastError;
 
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      try {
-        const result = await ai.models.generateContent({
-          model,
-          contents: [{ role: "user", parts: [{ text: `${SYSTEM}\n\n${input}` }] }],
-          config: { maxOutputTokens: 1024 },
-        });
-        reply = typeof result.text === "string" ? result.text.trim() : "";
-        if (reply) break;
-      } catch (error) {
-        lastError = error;
-        if (attempt < 2) {
-          await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+    for (const model of models) {
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          const result = await ai.models.generateContent({
+            model,
+            contents: [{ role: "user", parts: [{ text: `${SYSTEM}\n\n${input}` }] }],
+            config: { maxOutputTokens: 1024 },
+          });
+          reply = typeof result.text === "string" ? result.text.trim() : "";
+          if (reply) break;
+        } catch (error) {
+          lastError = error;
+          const message = error?.message || String(error || "");
+          if (/429|503|rate limit|high demand/i.test(message)) throw error;
+          if (attempt < 1) {
+            await new Promise((resolve) => setTimeout(resolve, 350 * (attempt + 1)));
+          }
         }
       }
+      if (reply) break;
     }
 
     if (!reply) throw lastError || new Error("The assistant returned no response.");
-    if (!reply) {
-      return Response.json(
-        { error: "The assistant could not answer. Please try again." },
-        { status: 502 },
-      );
-    }
 
     return Response.json({ reply });
   } catch (error) {
