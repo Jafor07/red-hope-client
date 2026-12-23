@@ -1,4 +1,5 @@
 import { Figtree, Sora } from "next/font/google";
+import ToastProvider from "@/components/ToastProvider";
 import "./globals.css";
 
 const figtree = Figtree({
@@ -29,6 +30,7 @@ export default function RootLayout({ children }) {
       className={`${figtree.variable} ${sora.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-base-200 font-sans text-base-content">
+        <ToastProvider />
         {children}
       </body>
     </html>
