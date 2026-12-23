@@ -31,7 +31,7 @@ The project is built in phases (see `AGENTS.md` and the build guide). Current st
 | 6 | Public donation flow | ✅ Done |
 | 7 | Admin / volunteer management | ✅ Done |
 | 8 | Donor search | ✅ Done |
-| 9 | Stripe funding | ⏳ Planned |
+| 9 | Stripe funding | ✅ Done |
 | 10 | Gemini chatbot | ⏳ Planned |
 | 11 | Deployment and release | ⏳ Planned |
 
@@ -197,7 +197,7 @@ src/
 - **Footer**: navy footer with brand blurb, X (`FaXTwitter` from `react-icons/fa6`), mail and phone buttons, explore links, "Get involved" links and contact details.
 - **Placeholder contact details**: the phone number, email, location and X link in `src/lib/site.js` are placeholders. Replace them there (one file) before launch.
 - **Favicon**: `src/app/icon.svg` (crimson drop on navy) replaces Next.js's default favicon.
-- **Later phases**: `/funding` (Phase 9) remains to be built. Phase 7 has replaced the `/dashboard/all-blood-donation-request` and `/dashboard/all-users` placeholders with live management tables.
+- **Later phase**: `/chatbot`/Gemini assistant remains for Phase 10; funding is complete. Phase 7 has replaced the `/dashboard/all-blood-donation-request` and `/dashboard/all-users` placeholders with live management tables.
 
 ## Dashboard and profile (Phase 4)
 
