@@ -26,7 +26,7 @@ The project is built in phases (see `AGENTS.md` and the build guide). Current st
 | 1 | Setup: scaffold, theme, env example, DB connection, health check | ✅ Done |
 | 2 | Authentication (Better Auth + JWT) | ✅ Done |
 | 3 | Homepage, navbar, footer, contact form | ✅ Done |
-| 4 | Dashboard layout, guards, profile | ⏳ Planned |
+| 4 | Dashboard layout, guards, profile | ✅ Done |
 | 5 | Donation request CRUD | ⏳ Planned |
 | 6 | Public donation flow | ⏳ Planned |
 | 7 | Admin / volunteer management | ⏳ Planned |
@@ -113,18 +113,29 @@ src/
     (site)/register/page.js         # guest-only registration page
     api/auth/[...all]/route.js      # Better Auth handler (sign-up, sign-in, token, jwks, ...)
     api/health/route.js             # health probe (server + database)
-    dashboard/page.js               # private page (Phase 2 session checkpoint; full dashboard in Phase 4)
-    unauthorized/page.js            # shown when a role is not allowed (Phase 4+)
+    dashboard/layout.js             # private dashboard frame: requireUser + DashboardShell (no public navbar)
+    dashboard/page.js               # dashboard home: welcome, workspace quick links, profile snapshot
+    dashboard/profile/page.js       # profile (view-only until Edit; email always locked)
+    dashboard/my-donation-requests/page.js       # guarded placeholder (table in Phase 5)
+    dashboard/create-donation-request/page.js    # guarded placeholder, active users only (form in Phase 5)
+    dashboard/all-blood-donation-request/page.js # guarded placeholder, admin + volunteer (table in Phase 7)
+    dashboard/all-users/page.js     # guarded placeholder, admin only (table in Phase 7)
+    unauthorized/page.js            # shown when a role/account status is not allowed
     globals.css                     # Tailwind 4 import, daisyUI 5 theme, fonts mapping
     layout.js                       # root layout, Sora + Figtree fonts, metadata, toaster
     icon.svg                        # crimson drop favicon on navy
+  proxy.js                          # Next 16 Proxy: adds x-pathname header for /dashboard/* (login `next`)
   components/
-    BrandMark.js                    # RoktoSetu logo + drop icon
+    BrandMark.js                    # RoktoSetu logo + drop icon (optional hidden tagline)
     ToastProvider.js                # react-hot-toast setup
     auth/AuthShell.js               # two-column card shared by login and register
     auth/LoginForm.js               # email + password login, safe `next` redirect
     auth/RegisterForm.js            # avatar upload + donor details + validation
     auth/LogoutButton.js            # sign out and return to /login
+    dashboard/DashboardShell.js     # navy sidebar (off-canvas drawer below `lg`) + content area
+    dashboard/PageHeader.js         # consistent eyebrow + Sora heading + description block
+    dashboard/ProfileForm.js        # view-only profile form, Edit -> Save/Cancel, avatar upload
+    dashboard/ComingSoonPanel.js    # temporary panel for later-phase dashboard pages
     site/Navbar.js                  # public navbar (guest / logged-in variants, menu below `lg`)
     site/UserMenu.js                # avatar dropdown: Dashboard + Logout
     site/UserAvatar.js              # ImageBB avatar or initials fallback
@@ -141,6 +152,8 @@ src/
     auth-client.js                  # browser auth client (React + jwtClient)
     bloodCompatibility.js           # ABO/Rh red-cell donor <-> recipient tables
     constants.js                    # blood groups, roles, statuses, role labels, password length
+    dashboardNav.js                 # sidebar link groups filtered by role/status
+    format.js                       # formatDate helper (Bangladesh time)
     imgbb.js                        # avatar validation + ImageBB upload
     locations.js                    # district/upazila helpers and pair validation
     mongodb.js                      # shared MongoClient for Better Auth / server code
@@ -172,7 +185,41 @@ src/
 - **Footer**: navy footer with brand blurb, X (`FaXTwitter` from `react-icons/fa6`), mail and phone buttons, explore links, "Get involved" links and contact details.
 - **Placeholder contact details**: the phone number, email, location and X link in `src/lib/site.js` are placeholders. Replace them there (one file) before launch.
 - **Favicon**: `src/app/icon.svg` (crimson drop on navy) replaces Next.js's default favicon.
-- **Not built yet**: `/donation-requests` (Phase 6), `/search` (Phase 8) and `/funding` (Phase 9) are linked from the navbar/banner as required by the brief, but those pages arrive in their phases — until then they show the 404 page. `/dashboard` is still the Phase 2 session checkpoint until Phase 4.
+- **Not built yet**: `/donation-requests` (Phase 6), `/search` (Phase 8) and `/funding` (Phase 9) are linked from the navbar/banner as required by the brief, but those pages arrive in their phases — until then they show the 404 page. Dashboard pages whose real content comes later are present as guarded placeholders (see Phase 4 below).
+
+## Dashboard and profile (Phase 4)
+
+The dashboard lives in `src/app/dashboard/` — **outside** the `(site)` group — so it never shows the public navbar or footer. It is a full-width layout: a navy sidebar with the content area beside it.
+
+- **Sidebar** (`DashboardShell`, client component fed by the server layout):
+  - From `lg` (1024px) up, the 288px sidebar is always visible on the left (`sticky`, full viewport height). There is no top bar on desktop.
+  - Below `lg` (tablet/phone) the sidebar becomes an off-canvas drawer opened from the menu button in a compact top bar (logo + avatar shortcut to the profile page). Escape, the overlay, the close button and any link close it; the page behind does not scroll while it is open.
+  - It shows the RoktoSetu brand, the signed-in user's avatar, name, email, role badge and drop-shaped blood group, role-filtered links with the active page highlighted, *Back to website* and **Logout**.
+- **Role links** (`src/lib/dashboardNav.js`):
+
+  | Link | Who sees it |
+  | --- | --- |
+  | `/dashboard` — Dashboard | Every logged-in user |
+  | `/dashboard/profile` — Profile | Every logged-in user |
+  | `/dashboard/my-donation-requests` — My Donation Requests | Every logged-in user (own requests) |
+  | `/dashboard/create-donation-request` — Create Donation Request | Logged-in users whose status is `active` (hidden for blocked accounts) |
+  | `/dashboard/all-blood-donation-request` — All Donation Requests | Admin and volunteer |
+  | `/dashboard/all-users` — All Users | Admin only |
+
+  Admins have donor privileges too, so they also see *My Donation Requests* and *Create Donation Request*. Hiding a link is only for a clean UI: every page checks the role/status again on the server.
+- **Guards**:
+  - `src/proxy.js` (Next.js 16's Proxy, the new name for middleware) runs for `/dashboard/:path*` and overwrites the request header `x-pathname` with the requested pathname. The dashboard layout passes that path to `requireUser({ next })`, so a logged-out visitor to `/dashboard/profile` is sent to `/login?next=%2Fdashboard%2Fprofile` and returns there after login. Any `x-pathname` sent by the browser is overwritten.
+  - The layout (`src/app/dashboard/layout.js`) requires a session; **every** dashboard page also calls `requireUser({ roles, next })` itself, so typing a URL by hand is checked on the server on every request. A disallowed role is redirected to `/unauthorized`. The create page additionally requires `user.status === "active"`; blocked accounts are redirected to `/unauthorized`.
+  - Blocked users can still log in and use the dashboard and profile. They see a "Your account is blocked" notice in the shell, no *Create Donation Request* link, and cannot open the create page. (The API enforces the same rule when requests and donations are added in Phases 5–6.)
+- **Dashboard home** (`/dashboard`): welcome banner with the user's name, role and active/blocked status, a "Your workspace" grid of the links available to that role, and a profile snapshot (name, email, blood group, location, role) with a shortcut to the profile page. The donor's 3 recent requests table (Phase 5) and the admin/volunteer statistic cards and chart (Phase 7) are intentionally not faked here — they arrive with the request/funding data.
+- **Profile** (`/dashboard/profile`, every role):
+  - A single form shows avatar, name, email, blood group, district, upazila, role/status badges and "Member since".
+  - It starts **read-only**: all fields are disabled, there is no Save button, and an **Edit profile** button sits at the top of the form.
+  - Clicking **Edit profile** unlocks name, blood group, district, upazila and the *Change photo* picker, and replaces Edit with **Save changes** + **Cancel**. Changing the district resets the upazila list. Cancel restores the saved values.
+  - **Email is never editable** — the input stays disabled + read-only in edit mode with a lock icon and the hint "Your email is used to log in and can't be changed." Role and account status are also read-only (shown in an info note); they can only be changed by an admin in Phase 7.
+  - Saving validates on the client (inline messages + error toast), uploads a newly chosen photo to ImageBB only when Save is clicked, then calls `authClient.updateUser({ name, image, bloodGroup, district, upazila })`. Email, role and status are never sent. On success a toast says "Profile updated", the form returns to its read-only state with the Edit button again, and `router.refresh()` updates the sidebar, top bar and dashboard snapshot. On failure the server message is shown and toasted.
+  - The Better Auth update hook (`src/lib/auth.js`) repeats every check on the server: name 2–80 characters, `https://` image URL, upazila belongs to the district, and `role`/`status`/`email` are rejected with 400 even when sent directly to `/api/auth/update-user`.
+- **Placeholder pages**: `/dashboard/my-donation-requests` (Phase 5), `/dashboard/create-donation-request` (Phase 5), `/dashboard/all-blood-donation-request` (Phase 7) and `/dashboard/all-users` (Phase 7) already exist with their real guards and sidebar links, and show a clearly marked "arrives in Phase 5/7" panel instead of fake data. `/dashboard/donation-requests/[id]/edit` will be added in Phase 5.
 
 ## Role rules (enforced on the server)
 
