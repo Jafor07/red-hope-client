@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/session";
 export const metadata = { title: "All Users" };
 
 export default async function AllUsersPage() {
-  await requireUser({ roles: ["admin"], next: "/dashboard/all-users" });
+  const user = await requireUser({ roles: ["admin"], next: "/dashboard/all-users" });
 
   return (
     <>
@@ -14,7 +14,7 @@ export default async function AllUsersPage() {
         title="All users"
         description="Manage account status and roles. Administrators cannot block themselves or change their own role."
       />
-      <AllUsersView />
+      <AllUsersView currentUserId={user.id} />
     </>
   );
 }

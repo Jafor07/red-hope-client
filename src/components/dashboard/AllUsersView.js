@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { FiAlertCircle, FiRefreshCw, FiShield } from "react-icons/fi";
+import { FiAlertCircle, FiRefreshCw } from "react-icons/fi";
 import { api } from "@/lib/api";
 import ConfirmDialog from "./ConfirmDialog";
 
-export default function AllUsersView() {
+export default function AllUsersView({ currentUserId }) {
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
@@ -73,9 +73,12 @@ export default function AllUsersView() {
             <table className="table table-sm min-w-[760px]">
               <caption className="sr-only">All RoktoSetu users</caption>
               <thead><tr className="border-base-300 text-[11px] uppercase tracking-[0.08em] text-base-content/50"><th>Name</th><th>Email</th><th>Blood</th><th>Role</th><th>Status</th><th className="text-right">Actions</th></tr></thead>
-              <tbody>{view.data.map((user) => (
-                <tr key={user.id} className="border-base-300"><td><p className="font-semibold text-secondary">{user.name}</p></td><td className="break-all text-secondary">{user.email}</td><td><span className="badge badge-outline">{user.bloodGroup || "—"}</span></td><td><span className="badge badge-neutral badge-sm capitalize">{user.role}</span></td><td><span className={`badge badge-sm ${user.status === "active" ? "badge-success" : "badge-error"}`}>{user.status}</span></td><td><div className="flex flex-wrap justify-end gap-1.5"><button type="button" disabled={busyId === user.id} onClick={() => setPending({ user, type: "status", value: user.status === "active" ? "blocked" : "active", title: user.status === "active" ? "Block this account?" : "Unblock this account?" })} className={`btn btn-xs ${user.status === "active" ? "btn-error" : "btn-success"}`}>{user.status === "active" ? "Block" : "Unblock"}</button><button type="button" disabled={busyId === user.id || user.role === "volunteer"} onClick={() => setPending({ user, type: "role", value: "volunteer", title: `Make ${user.name} a volunteer?` })} className="btn btn-outline btn-xs">Make volunteer</button><button type="button" disabled={busyId === user.id || user.role === "admin"} onClick={() => setPending({ user, type: "role", value: "admin", title: `Make ${user.name} an admin?` })} className="btn btn-primary btn-xs">Make admin</button></div></td></tr>
-              ))}</tbody>
+              <tbody>{view.data.map((user) => {
+                const isCurrentAdmin = user.id === currentUserId;
+                return (
+                  <tr key={user.id} className="border-base-300"><td><p className="font-semibold text-secondary">{user.name}</p></td><td className="break-all text-secondary">{user.email}</td><td><span className="badge badge-outline">{user.bloodGroup || "—"}</span></td><td><span className="badge badge-neutral badge-sm capitalize">{user.role}</span></td><td><span className={`badge badge-sm ${user.status === "active" ? "badge-success" : "badge-error"}`}>{user.status}</span></td><td><div className="flex flex-wrap justify-end gap-1.5"><button type="button" disabled={busyId === user.id || isCurrentAdmin} onClick={() => setPending({ user, type: "status", value: user.status === "active" ? "blocked" : "active", title: user.status === "active" ? "Block this account?" : "Unblock this account?" })} className={`btn btn-xs ${user.status === "active" ? "btn-error" : "btn-success"}`}>{user.status === "active" ? "Block" : "Unblock"}</button><button type="button" disabled={busyId === user.id || isCurrentAdmin || user.role === "donor"} onClick={() => setPending({ user, type: "role", value: "donor", title: `Make ${user.name} a donor?` })} className="btn btn-outline btn-xs">Make donor</button><button type="button" disabled={busyId === user.id || isCurrentAdmin || user.role === "volunteer"} onClick={() => setPending({ user, type: "role", value: "volunteer", title: `Make ${user.name} a volunteer?` })} className="btn btn-outline btn-xs">Make volunteer</button><button type="button" disabled={busyId === user.id || isCurrentAdmin || user.role === "admin"} onClick={() => setPending({ user, type: "role", value: "admin", title: `Make ${user.name} an admin?` })} className="btn btn-primary btn-xs">Make admin</button></div></td></tr>
+                );
+              })}</tbody>
             </table>
           </div>
           {view.totalPages > 1 && <div className="flex items-center justify-between rounded-box border border-base-300 bg-base-100 p-4"><button type="button" disabled={view.page <= 1} onClick={() => setPage((value) => value - 1)} className="btn btn-outline btn-sm">Previous</button><p className="text-xs text-base-content/55">Page {view.page} of {view.totalPages}</p><button type="button" disabled={view.page >= view.totalPages} onClick={() => setPage((value) => value + 1)} className="btn btn-outline btn-sm">Next</button></div>}
