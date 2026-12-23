@@ -33,7 +33,7 @@ The project is built in phases (see `AGENTS.md` and the build guide). Current st
 | 8 | Donor search | ✅ Done |
 | 9 | Stripe funding | ✅ Done |
 | 10 | Gemini chatbot | ✅ Done |
-| 11 | Deployment and release | ⏳ Planned |
+| 11 | Deployment and release readiness | ✅ Prepared |
 
 ## Tech stack
 
@@ -98,9 +98,22 @@ Copy `.env.example` to `.env.local`. **Never commit `.env.local`** — only `.en
 | `NEXT_PUBLIC_API_URL` | Yes | Express API URL, e.g. `http://localhost:5000` |
 | `NEXT_PUBLIC_IMGBB_API_KEY` | Phase 2 | ImageBB API key for avatar uploads |
 | `GEMINI_API_KEY` | Phase 10 | Server-only Gemini API key |
-| `GEMINI_MODEL` | Phase 10 | Gemini model name, default `gemini-3.8-flash` |
+| `GEMINI_MODEL` | Phase 10 | Gemini model name, default `gemini-3.5-flash-lite` |
 
 The client and server must use the **same** `MONGODB_URI` and `DB_NAME`. On production, `BETTER_AUTH_URL` must be the exact client origin and the server's `CLIENT_URL` must equal it.
+
+## Phase 11 — deployment checklist
+
+Deploy the Express API first, then the Next.js client.
+
+1. Create a Vercel project for `red-hope-server` and set `MONGODB_URI`, `DB_NAME`, `CLIENT_URL` and `STRIPE_SECRET_KEY`.
+2. Deploy the API and verify `https://<server-domain>/api/health` returns `200`.
+3. Create a Vercel project for `red-hope-client` and set `MONGODB_URI`, `DB_NAME`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_IMGBB_API_KEY` and `GEMINI_API_KEY`.
+4. Set `BETTER_AUTH_URL=https://<client-domain>` and `NEXT_PUBLIC_API_URL=https://<server-domain>` with no trailing slash.
+5. Set the server's `CLIENT_URL=https://<client-domain>` exactly; it must match the Better Auth URL for CORS and JWT JWKS validation.
+6. Redeploy both projects, verify JWKS, login/register, public pages, funding and chatbot, then replace the live-URL placeholders above.
+
+MongoDB Atlas network access must allow Vercel connections. Stripe remains test mode; only Stripe test cards should be used.
 
 ## Project structure
 

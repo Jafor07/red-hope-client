@@ -57,6 +57,7 @@ Read the assignment brief (`Assignment-10_CAT_0002.pdf`) and the build guide bef
 - Profile: `dashboard/profile/page.js` passes a trimmed user + `formKey` (remounts `ProfileForm` after save/`router.refresh()`, which returns it to view mode). `ProfileForm` sends only `{ name, image?, bloodGroup, district, upazila }` to `authClient.updateUser()`; email is `disabled readOnly` in all modes, role/status are display-only. Avatar files are only uploaded to ImageBB when Save is clicked.
 - `src/lib/auth.js` `validateUserFields` drops keys whose value is `undefined` before validating: Better Auth's `/update-user` passes `{ name, image, ...additionalFields }` with `image: undefined` when a partial update omits the image, and without the cleanup every partial update fails with "A valid profile photo is required". Keep that cleanup and keep `role`/`status` deleted from update data. `validateProfileForm` in `lib/validation.js` shares checks with registration (`validateProfileFields`).
 - `BrandMark` accepts `taglineClassName` (sidebar hides the tagline so it doesn't collide with the drawer close button; the mobile dashboard top bar hides it below `sm`).
+- Phase 11: `vercel.json` declares the Next.js framework. Production env must use exact no-trailing-slash `BETTER_AUTH_URL`, `NEXT_PUBLIC_API_URL`, Atlas credentials, ImageBB/Gemini keys and `GEMINI_MODEL`. Deploy server first, then client, and keep all secrets server-side or in Vercel env variables.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
