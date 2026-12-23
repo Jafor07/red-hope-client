@@ -29,7 +29,7 @@ export default function BrandMark({ href = "/", tone = "navy" }) {
       >
         <DropIcon className="h-5 w-5" />
       </span>
-      <span className="flex flex-col leading-none">
+      <span className="flex flex-col whitespace-nowrap leading-none">
         <span
           className={`font-display text-xl font-bold tracking-tight ${
             light ? "text-white" : "text-secondary"

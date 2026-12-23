@@ -6,7 +6,10 @@ import toast from "react-hot-toast";
 import { FiLogOut } from "react-icons/fi";
 import { authClient } from "@/lib/auth-client";
 
-export default function LogoutButton({ className = "btn btn-outline btn-sm" }) {
+export default function LogoutButton({
+  className = "btn btn-outline btn-sm",
+  onSignedOut,
+}) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
 
@@ -21,6 +24,7 @@ export default function LogoutButton({ className = "btn btn-outline btn-sm" }) {
         return;
       }
       toast.success("Logged out");
+      onSignedOut?.();
       router.push("/login");
       router.refresh();
     } catch {
