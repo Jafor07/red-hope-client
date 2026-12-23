@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { FaXTwitter } from "react-icons/fa6";
 import { FiClock, FiMail, FiMapPin, FiPhone } from "react-icons/fi";
 import BrandMark from "@/components/BrandMark";
 import { SITE_CONTACT } from "@/lib/site";
@@ -37,15 +36,6 @@ export default function Footer() {
               or join as a donor — every drop counts.
             </p>
             <div className="mt-5 flex items-center gap-2.5">
-              <a
-                href={SITE_CONTACT.xUrl}
-                target="_blank"
-                rel="noreferrer noopener"
-                aria-label="RoktoSetu on X"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white/75 transition hover:border-white/40 hover:bg-white/10 hover:text-white"
-              >
-                <FaXTwitter className="h-4 w-4" aria-hidden="true" />
-              </a>
               <a
                 href={`mailto:${SITE_CONTACT.email}`}
                 aria-label={`Email RoktoSetu at ${SITE_CONTACT.email}`}

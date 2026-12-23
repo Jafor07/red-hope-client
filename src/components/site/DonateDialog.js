@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { FiHeart, FiX } from "react-icons/fi";
@@ -67,9 +67,23 @@ export default function DonateDialog({ requestId, user, status, requesterId }) {
           open={open}
           title="Accept this blood donation request?"
           description={
-            error
-              ? error
-              : `Confirm that ${user.name} (${user.email}) will donate to this recipient. It will change the request from pending to in progress and it cannot be taken by a second donor.`
+            error ? (
+              error
+            ) : (
+              <div className="space-y-4">
+                <p>Confirming will change this request from pending to in progress. It cannot be taken by a second donor.</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="form-control">
+                    <span className="mb-1 text-xs font-semibold text-base-content/55">Donor name</span>
+                    <input value={user.name} readOnly className="input input-bordered input-sm bg-base-200" />
+                  </label>
+                  <label className="form-control">
+                    <span className="mb-1 text-xs font-semibold text-base-content/55">Donor email</span>
+                    <input value={user.email} readOnly className="input input-bordered input-sm bg-base-200" />
+                  </label>
+                </div>
+              </div>
+            )
           }
           confirmLabel="Confirm donation"
           cancelLabel="Keep request open"

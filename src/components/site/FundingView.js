@@ -104,9 +104,9 @@ export default function FundingView({ user }) {
 
       {status === "ready" && (
         <section className="rounded-box border border-base-300 bg-base-100 p-5 shadow-sm sm:p-6">
-          <h2 className="font-display text-lg font-bold text-secondary">Your funding history</h2>
+          <h2 className="font-display text-lg font-bold text-secondary">Community funding history</h2>
           {fundings.length === 0 ? (
-            <div className="mt-4 rounded-box border border-dashed border-base-300 px-6 py-12 text-center"><p className="font-semibold text-secondary">No verified contributions yet</p><p className="mt-1 text-sm text-base-content/55">Your successful Stripe payments will appear here.</p></div>
+            <div className="mt-4 rounded-box border border-dashed border-base-300 px-6 py-12 text-center"><p className="font-semibold text-secondary">No verified contributions yet</p><p className="mt-1 text-sm text-base-content/55">Successful Stripe payments from all users will appear here.</p></div>
           ) : (
             <div className="mt-4 overflow-x-auto">
               <table className="table table-sm min-w-[620px]">

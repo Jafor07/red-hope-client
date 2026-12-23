@@ -1,9 +1,9 @@
-import { FiCheckCircle, FiClock, FiFileText, FiUsers } from "react-icons/fi";
+import { FiCheckCircle, FiCreditCard, FiFileText, FiUsers } from "react-icons/fi";
 
 export default function StatsCards({ stats }) {
   const cards = [
-    { label: "Total users", value: stats?.totalUsers ?? 0, icon: FiUsers, tone: "text-primary bg-primary/10" },
-    { label: "Donors", value: stats?.totalDonors ?? 0, icon: FiUsers, tone: "text-accent bg-accent/10" },
+    { label: "Donors", value: stats?.totalDonors ?? 0, icon: FiUsers, tone: "text-primary bg-primary/10" },
+    { label: "Total funding", value: `${stats?.totalFunding ?? 0} BDT`, icon: FiCreditCard, tone: "text-accent bg-accent/10" },
     { label: "All requests", value: stats?.totalRequests ?? 0, icon: FiFileText, tone: "text-secondary bg-secondary/10" },
     { label: "Done requests", value: stats?.doneRequests ?? 0, icon: FiCheckCircle, tone: "text-success bg-success/10" },
   ];

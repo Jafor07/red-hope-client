@@ -17,23 +17,17 @@ Finding a matching donor in an emergency is hard. RoktoSetu gives people one pla
 - collect small contributions through Stripe Checkout (test mode), and
 - answer blood-donation questions through a Gemini-powered assistant.
 
-## Status
+## Key Features
 
-The project is built in phases (see `AGENTS.md` and the build guide). Current status:
-
-| Phase | Scope | Status |
-| --- | --- | --- |
-| 1 | Setup: scaffold, theme, env example, DB connection, health check | ✅ Done |
-| 2 | Authentication (Better Auth + JWT) | ✅ Done |
-| 3 | Homepage, navbar, footer, contact form | ✅ Done |
-| 4 | Dashboard layout, guards, profile | ✅ Done |
-| 5 | Donation request CRUD (create, my requests, edit, delete, status) | ✅ Done |
-| 6 | Public donation flow | ✅ Done |
-| 7 | Admin / volunteer management | ✅ Done |
-| 8 | Donor search | ✅ Done |
-| 9 | Stripe funding | ✅ Done |
-| 10 | Gemini chatbot | ✅ Done |
-| 11 | Deployment and release readiness | ✅ Deployed |
+- Role-based authentication and protected dashboards
+- Public blood donation requests and private request details
+- Atomic `pending → inprogress` donation acceptance
+- Donor search by blood group, district and upazila
+- Admin and volunteer request management
+- Admin user, role and account-status management
+- Stripe test-mode funding with verified community history
+- Gemini-powered public blood-donation assistant
+- Responsive mobile, tablet and desktop interface
 
 ## Tech stack
 
@@ -45,7 +39,7 @@ The project is built in phases (see `AGENTS.md` and the build guide). Current st
 - **Payments (Phase 9):** Stripe Checkout (test mode, hosted checkout)
 - **Images:** ImageBB for avatar uploads
 - **Chatbot (Phase 10):** Gemini via `@google/genai` (server route)
-- **UI extras:** `react-icons`, `recharts`, `react-hot-toast`
+- **UI extras:** `react-icons`, `react-hot-toast`
 
 ### npm packages
 
@@ -57,7 +51,6 @@ The project is built in phases (see `AGENTS.md` and the build guide). Current st
 | `tailwindcss`, `@tailwindcss/turbopack`, `daisyui` | Styling and theme |
 | `@google/genai` | Gemini chatbot route |
 | `react-hot-toast` | Success / error notifications |
-| `recharts` | Dashboard charts |
 | `react-icons` | Icons (including the X logo) |
 | `eslint`, `eslint-config-next` | Linting |
 
@@ -158,7 +151,6 @@ src/
     dashboard/RequestListSkeleton.js# table-shaped loading skeleton
     dashboard/RecentRequests.js     # donor dashboard: latest 3 own requests + "View my all request"
     dashboard/MyRequestsView.js     # My Donation Requests: filter, pagination (10/page), states
-    dashboard/ComingSoonPanel.js    # temporary panel for later-phase dashboard pages
     site/Navbar.js                  # public navbar (guest / logged-in variants, menu below `lg`)
     site/UserMenu.js                # avatar dropdown: Dashboard + Logout
     site/UserAvatar.js              # ImageBB avatar or initials fallback
@@ -184,7 +176,7 @@ src/
     redirect.js                     # getSafeNextPath (blocks open redirects)
     requests.js                     # server-only donationRequests lookup for page guards/prefill
     session.js                      # server-only getSession / requireUser / redirectIfLoggedIn
-    site.js                         # contact phone/email/social placeholders (edit before launch)
+    site.js                         # shared contact and emergency details
     validation.js                   # client-side form checks (UX only)
 ```
 
@@ -207,10 +199,9 @@ src/
 - **How it works**: three numbered steps (post a request, a donor accepts, donate at the hospital).
 - **Featured section — compatibility checker**: pick any of the 8 blood groups to see who can donate red cells to you and who you can give red cells to. Built from the standard ABO/Rh red-cell table in `src/lib/bloodCompatibility.js` and always shows the note "The hospital always cross-matches first."
 - **Contact us**: phone/email/location cards, an emergency note (call 999 or go to the nearest hospital), and a form (name, email, message) that posts to the Express API `POST /api/contacts`. The form validates on the client for quick feedback, shows server field errors, toasts success/failure, resets after success and pre-fills name/email for logged-in users. The API stores the message in the `contacts` collection.
-- **Footer**: navy footer with brand blurb, X (`FaXTwitter` from `react-icons/fa6`), mail and phone buttons, explore links, "Get involved" links and contact details.
-- **Placeholder contact details**: the phone number, email, location and X link in `src/lib/site.js` are placeholders. Replace them there (one file) before launch.
+- **Footer**: navy footer with brand blurb, emergency phone and email links, explore links, "Get involved" links and contact details.
 - **Favicon**: `src/app/icon.svg` (crimson drop on navy) replaces Next.js's default favicon.
-- **Phase 10**: a public floating Gemini assistant is available on public-site pages. It uses server-only `GEMINI_API_KEY`, returns blood-donation guidance, shows loading/error states, and is rate-limited per IP. Phase 7 has replaced the `/dashboard/all-blood-donation-request` and `/dashboard/all-users` placeholders with live management tables.
+- **Gemini assistant**: a public floating assistant is available on public-site pages. It uses server-only `GEMINI_API_KEY`, returns blood-donation guidance, shows loading/error states, and is rate-limited per IP.
 
 ## Dashboard and profile (Phase 4)
 
@@ -283,9 +274,3 @@ Pages talk to the Express API (`src/lib/api.js` sends the Better Auth JWT; valid
 | Manage users | No | No | No | Yes |
 
 New accounts are always `role: "donor"`, `status: "active"`. The server never trusts roles, statuses, IDs or ownership sent by the browser.
-
-## Git workflow
-
-- Client repository (`red-hope-client`): target 31 meaningful commits (minimum required: 20).
-- Server repository (`red-hope-server`): target 17 meaningful commits (minimum required: 12).
-- Commit after each completed, tested milestone. No empty or padding commits, no force pushes.
