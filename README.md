@@ -111,7 +111,7 @@ Deploy the Express API first, then the Next.js client.
 3. Create a Vercel project for `red-hope-client` and set `MONGODB_URI`, `DB_NAME`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_IMGBB_API_KEY` and `GEMINI_API_KEY`.
 4. Set `BETTER_AUTH_URL=https://<client-domain>` and `NEXT_PUBLIC_API_URL=https://<server-domain>` with no trailing slash.
 5. Set the server's `CLIENT_URL=https://<client-domain>` exactly; it must match the Better Auth URL for CORS and JWT JWKS validation.
-6. Redeploy both projects, verify JWKS, login/register, public pages, funding and chatbot, then replace the live-URL placeholders above.
+6. Redeploy both projects and verify JWKS, login/register, public pages, funding and chatbot. The live URLs are listed at the top of this README.
 
 MongoDB Atlas network access must allow Vercel connections. Stripe remains test mode; only Stripe test cards should be used.
 
@@ -244,7 +244,7 @@ The dashboard lives in `src/app/dashboard/` — **outside** the `(site)` group �
   - **Email is never editable** — the input stays disabled + read-only in edit mode with a lock icon and the hint "Your email is used to log in and can't be changed." Role and account status are also read-only (shown in an info note); they can only be changed by an admin in Phase 7.
   - Saving validates on the client (inline messages + error toast), uploads a newly chosen photo to ImageBB only when Save is clicked, then calls `authClient.updateUser({ name, image, bloodGroup, district, upazila })`. Email, role and status are never sent. On success a toast says "Profile updated", the form returns to its read-only state with the Edit button again, and `router.refresh()` updates the sidebar, top bar and dashboard snapshot. On failure the server message is shown and toasted.
   - The Better Auth update hook (`src/lib/auth.js`) repeats every check on the server: name 2–80 characters, `https://` image URL, upazila belongs to the district, and `role`/`status`/`email` are rejected with 400 even when sent directly to `/api/auth/update-user`.
-- **Placeholder pages**: `/dashboard/all-blood-donation-request` and `/dashboard/all-users` already exist with their real guards and sidebar links, and show a clearly marked "arrives in Phase 7" panel instead of fake data.
+- **Admin/volunteer management pages**: `/dashboard/all-blood-donation-request` provides live staff request tables and status actions; `/dashboard/all-users` provides live user search/filter, status controls and role promotion/demotion controls for admins only.
 
 ## Donation requests (Phase 5)
 
