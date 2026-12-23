@@ -44,10 +44,10 @@ export function validateContactForm(values) {
 }
 
 /**
- * Client-side registration checks (UX only). Better Auth and the API repeat
- * every important check on the server.
+ * Shared checks for the donor fields used by registration and the profile
+ * page. Better Auth (src/lib/auth.js) repeats every one of them on the server.
  */
-export function validateRegisterForm(values) {
+function validateProfileFields(values) {
   const errors = {};
 
   const name = values.name?.trim() ?? "";
@@ -55,10 +55,6 @@ export function validateRegisterForm(values) {
     errors.name = "Enter your full name (at least 2 characters).";
   } else if (name.length > 80) {
     errors.name = "Name must be 80 characters or fewer.";
-  }
-
-  if (!isValidEmail(values.email)) {
-    errors.email = "Enter a valid email address.";
   }
 
   if (!BLOOD_GROUPS.includes(values.bloodGroup)) {
@@ -78,6 +74,29 @@ export function validateRegisterForm(values) {
     )
   ) {
     errors.upazila = "Select a valid upazila for your district.";
+  }
+
+  return errors;
+}
+
+/**
+ * Client-side checks for the profile page (UX only). name, bloodGroup,
+ * district and upazila are validated again by Better Auth on update; email,
+ * role and status are never sent.
+ */
+export function validateProfileForm(values) {
+  return validateProfileFields(values);
+}
+
+/**
+ * Client-side registration checks (UX only). Better Auth and the API repeat
+ * every important check on the server.
+ */
+export function validateRegisterForm(values) {
+  const errors = validateProfileFields(values);
+
+  if (!isValidEmail(values.email)) {
+    errors.email = "Enter a valid email address.";
   }
 
   if (!values.password || values.password.length < PASSWORD_MIN_LENGTH) {

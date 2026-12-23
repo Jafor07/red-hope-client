@@ -89,6 +89,13 @@ function validateUserFields(data, { requireAll }) {
   delete next.role;
   delete next.status;
 
+  // Better Auth's /update-user route passes every optional field it supports,
+  // so a partial update can arrive with `image: undefined`. Drop undefined
+  // values first, otherwise "image" would look present but be invalid.
+  for (const key of Object.keys(next)) {
+    if (next[key] === undefined) delete next[key];
+  }
+
   if (requireAll || "name" in next) {
     if (!isValidName(next.name)) {
       throw APIError.from("BAD_REQUEST", {
