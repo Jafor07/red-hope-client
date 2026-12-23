@@ -6,6 +6,15 @@ RoktoSetu ("blood bridge") is a blood donation platform that connects donors wit
 - **Backend repository:** https://github.com/Jafor07/red-hope-server
 - **Assignment:** Programming Hero Assignment 10 - Blood Donation Application (CAT_0002)
 
+## Test Admin Account
+
+Use this account only for assignment testing and demonstration:
+
+- **Email:** `p7.admin.1798041482867@example.com`
+- **Password:** `P7Admin123!`
+
+The account has the `admin` role and can access All Users, All Donation Requests, dashboard statistics and role/status management.
+
 ## Purpose
 
 Finding a matching donor in an emergency is hard. RoktoSetu gives people one place to:
