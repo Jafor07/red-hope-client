@@ -15,6 +15,8 @@ Use this account only for assignment testing and demonstration:
 
 The account has the `admin` role and can access All Users, All Donation Requests, dashboard statistics and role/status management.
 
+Stripe test card: 4242 4242 4242 4242, any future expiry, any CVC.
+
 ## Purpose
 
 Finding a matching donor in an emergency is hard. RoktoSetu gives people one place to:
