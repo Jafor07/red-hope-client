@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { FiAlertCircle, FiDownload, FiMapPin, FiSearch } from "react-icons/fi";
 import BloodBadge from "./BloodBadge";
@@ -8,51 +8,95 @@ import { BLOOD_GROUPS } from "@/lib/constants";
 import { districts, getUpazilasByDistrictName } from "@/lib/locations";
 import { api } from "@/lib/api";
 
+const DEFAULT_QUERY = { bloodGroup: "", district: "", upazila: "", page: 1 };
+const LOADING_VIEW = { status: "loading", data: [], total: 0, page: 1, totalPages: 0, error: "" };
+
 export default function DonorSearchView() {
   const [bloodGroup, setBloodGroup] = useState("");
   const [district, setDistrict] = useState("");
   const [upazila, setUpazila] = useState("");
-  const [page, setPage] = useState(1);
-  const [searched, setSearched] = useState(false);
-  const [status, setStatus] = useState("idle");
-  const [result, setResult] = useState({ data: [], total: 0, page: 1, totalPages: 0 });
-  const [error, setError] = useState("");
+  // What the API was asked for. The dropdowns above are only a draft until submitted,
+  // so paging and the PDF never pick up a filter the person has not applied.
+  const [query, setQuery] = useState(DEFAULT_QUERY);
+  const [result, setResult] = useState(null);
 
-  async function runSearch(nextPage = 1) {
-    setStatus("loading");
-    setError("");
-    setSearched(true);
+  // Anything not answering the current query is stale, so show the skeleton.
+  const view = result?.query === query ? result : LOADING_VIEW;
+  const { status } = view;
+  const hasAppliedFilters = Boolean(query.bloodGroup || query.district || query.upazila);
+  const canClear = hasAppliedFilters || Boolean(bloodGroup || district || upazila);
 
-    const params = new URLSearchParams({ page: String(nextPage), limit: "10" });
-    if (bloodGroup) params.set("bloodGroup", bloodGroup);
-    if (district) params.set("district", district);
-    if (upazila) params.set("upazila", upazila);
+  useEffect(() => {
+    let cancelled = false;
 
-    try {
-      const response = await api(`/api/donors/search?${params.toString()}`, { public: true });
-      setResult({
-        data: Array.isArray(response.data) ? response.data : [],
-        total: Number(response.total) || 0,
-        page: Number(response.page) || nextPage,
-        totalPages: Number(response.totalPages) || 0,
-      });
-      setPage(Number(response.page) || nextPage);
-      setStatus("ready");
-    } catch (requestError) {
-      setError(requestError?.message || "Could not search for donors.");
-      setStatus("error");
-    }
+    (async () => {
+      const params = new URLSearchParams({ page: String(query.page), limit: "10" });
+      if (query.bloodGroup) params.set("bloodGroup", query.bloodGroup);
+      if (query.district) params.set("district", query.district);
+      if (query.upazila) params.set("upazila", query.upazila);
+
+      try {
+        const response = await api(`/api/donors/search?${params.toString()}`, { public: true });
+        if (cancelled) return;
+        if (!Array.isArray(response.data)) throw new Error("The server sent an unexpected response.");
+
+        // Donors can be removed or blocked between page clicks.
+        const totalPages = Number(response.totalPages) || 0;
+        const lastPage = Math.max(1, totalPages);
+        if (query.page > lastPage) {
+          setQuery({ ...query, page: lastPage });
+          return;
+        }
+
+        setResult({
+          query,
+          status: "ready",
+          data: response.data,
+          total: Number(response.total) || 0,
+          page: Number(response.page) || query.page,
+          totalPages,
+          error: "",
+        });
+      } catch (requestError) {
+        if (cancelled) return;
+        setResult({
+          ...LOADING_VIEW,
+          query,
+          status: "error",
+          error: requestError?.status >= 500
+            ? "The server had a problem. Please try again in a moment."
+            : requestError?.message || "Could not load donors.",
+        });
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [query]);
+
+  function applyQuery(next) {
+    const unchanged = Object.keys(DEFAULT_QUERY).every((key) => next[key] === query[key]);
+    // Do not request what is already shown or on its way. After an error, do retry.
+    if (unchanged && status !== "error") return;
+    setQuery(next);
   }
 
   function submit(event) {
     event.preventDefault();
-    setPage(1);
-    runSearch(1);
+    applyQuery({ bloodGroup, district, upazila, page: 1 });
+  }
+
+  function clearFilters() {
+    setBloodGroup("");
+    setDistrict("");
+    setUpazila("");
+    applyQuery(DEFAULT_QUERY);
   }
 
   async function downloadPdf() {
-    if (status !== "ready" || result.data.length === 0) {
-      toast.error("Search for donors before downloading a PDF.");
+    if (status !== "ready" || view.data.length === 0) {
+      toast.error("There are no donors to download yet.");
       return;
     }
 
@@ -72,7 +116,7 @@ export default function DonorSearchView() {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(10);
       doc.text(
-        `Filters: Blood ${bloodGroup || "All"} | District ${district || "All"} | Upazila ${upazila || "All"}`,
+        `Filters: Blood ${query.bloodGroup || "All"} | District ${query.district || "All"} | Upazila ${query.upazila || "All"}`,
         40,
         62,
       );
@@ -82,7 +126,7 @@ export default function DonorSearchView() {
         startY: 112,
         margin: { left: 40, right: 40 },
         head: [["Name", "Blood Group", "District", "Upazila"]],
-        body: result.data.map((donor) => [
+        body: view.data.map((donor) => [
           donor.name || "Anonymous donor",
           donor.bloodGroup || "-",
           donor.district || "-",
@@ -141,21 +185,18 @@ export default function DonorSearchView() {
           </label>
         </div>
 
-        <button type="submit" disabled={status === "loading"} className="btn btn-primary mt-5 gap-2">
-          {status === "loading" ? <span className="loading loading-spinner loading-sm" aria-hidden="true" /> : <FiSearch aria-hidden="true" />}
-          Search donors
-        </button>
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <button type="submit" disabled={status === "loading"} className="btn btn-primary gap-2">
+            {status === "loading" ? <span className="loading loading-spinner loading-sm" aria-hidden="true" /> : <FiSearch aria-hidden="true" />}
+            Search donors
+          </button>
+          <button type="button" onClick={clearFilters} disabled={!canClear} className="btn btn-ghost">
+            Clear filters
+          </button>
+        </div>
       </form>
 
-      {!searched && (
-        <div className="rounded-box border border-dashed border-base-300 bg-base-100 px-6 py-16 text-center">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary"><FiSearch className="h-5 w-5" aria-hidden="true" /></span>
-          <h2 className="mt-4 font-display text-lg font-bold text-secondary">Start with a blood group or location</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-base-content/55">Donor results remain hidden until you submit a search.</p>
-        </div>
-      )}
-
-      {status === "loading" && searched && (
+      {status === "loading" && (
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3" aria-label="Loading donor results" aria-busy="true">
           {[1, 2, 3, 4, 5, 6].map((item) => <div key={item} className="h-56 animate-pulse rounded-box border border-base-300 bg-base-100 p-5"><div className="h-16 w-16 rounded-full bg-base-200" /><div className="mt-5 h-5 w-2/3 rounded bg-base-200" /><div className="mt-3 h-4 w-1/2 rounded bg-base-200" /></div>)}
         </div>
@@ -163,25 +204,25 @@ export default function DonorSearchView() {
 
       {status === "error" && (
         <div role="alert" className="rounded-box border border-error/25 bg-base-100 p-5">
-          <div className="flex items-start gap-3"><FiAlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-error" /><div><h2 className="font-semibold text-secondary">Could not search donors</h2><p className="mt-1 text-sm text-base-content/65">{error}</p></div></div>
-          <button type="button" onClick={() => runSearch(page)} className="btn btn-outline btn-sm mt-4">Try again</button>
+          <div className="flex items-start gap-3"><FiAlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-error" /><div><h2 className="font-semibold text-secondary">Could not load donors</h2><p className="mt-1 text-sm text-base-content/65">{view.error}</p></div></div>
+          <button type="button" onClick={() => setQuery({ ...query })} className="btn btn-outline btn-sm mt-4">Try again</button>
         </div>
       )}
 
-      {status === "ready" && result.data.length === 0 && (
-        <div className="rounded-box border border-base-300 bg-base-100 px-6 py-14 text-center"><h2 className="font-display text-lg font-bold text-secondary">No active donors found</h2><p className="mt-2 text-sm text-base-content/55">Try another blood group, district or upazila.</p></div>
+      {status === "ready" && view.data.length === 0 && (
+        <div className="rounded-box border border-base-300 bg-base-100 px-6 py-14 text-center"><h2 className="font-display text-lg font-bold text-secondary">{hasAppliedFilters ? "No active donors found" : "No donors available yet"}</h2><p className="mt-2 text-sm text-base-content/55">{hasAppliedFilters ? "Try another blood group, district or upazila, or clear the filters." : "Active donors will appear here once they join."}</p></div>
       )}
 
-      {status === "ready" && result.data.length > 0 && (
+      {status === "ready" && view.data.length > 0 && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-base-content/60">{result.total} active donor{result.total === 1 ? "" : "s"} found</p>
+            <p className="text-sm text-base-content/60">{view.total} active donor{view.total === 1 ? "" : "s"} found</p>
             <button type="button" onClick={downloadPdf} className="btn btn-outline btn-sm gap-2">
               <FiDownload aria-hidden="true" /> Download PDF
             </button>
           </div>
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {result.data.map((donor) => (
+            {view.data.map((donor) => (
               <article key={donor.id} className="flex min-h-56 flex-col rounded-box border border-base-300 bg-base-100 p-5 shadow-sm sm:p-6">
                 <div className="flex items-start justify-between gap-4"><div className="flex items-center gap-3"><div className="flex h-14 w-14 items-center justify-center rounded-full border border-base-300 bg-primary/10 font-display text-xl font-bold text-primary">{donor.name?.charAt(0) || "D"}</div><h2 className="font-display text-lg font-bold text-secondary">{donor.name || "Anonymous donor"}</h2></div><BloodBadge group={donor.bloodGroup} size="md" /></div>
                 <p className="mt-auto flex items-center gap-2 text-sm text-base-content/65"><FiMapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{donor.upazila || "Unknown upazila"}, {donor.district || "Unknown district"}</p>
@@ -189,8 +230,8 @@ export default function DonorSearchView() {
             ))}
           </div>
 
-          {result.totalPages > 1 && (
-            <nav aria-label="Donor search pages" className="flex items-center justify-between rounded-box border border-base-300 bg-base-100 p-4"><button type="button" disabled={result.page <= 1} onClick={() => runSearch(result.page - 1)} className="btn btn-outline btn-sm">Previous</button><p className="text-xs text-base-content/55">Page {result.page} of {result.totalPages}</p><button type="button" disabled={result.page >= result.totalPages} onClick={() => runSearch(result.page + 1)} className="btn btn-outline btn-sm">Next</button></nav>
+          {view.totalPages > 1 && (
+            <nav aria-label="Donor search pages" className="flex items-center justify-between rounded-box border border-base-300 bg-base-100 p-4"><button type="button" disabled={view.page <= 1} onClick={() => applyQuery({ ...query, page: view.page - 1 })} className="btn btn-outline btn-sm">Previous</button><p className="text-xs text-base-content/55">Page {view.page} of {view.totalPages}</p><button type="button" disabled={view.page >= view.totalPages} onClick={() => applyQuery({ ...query, page: view.page + 1 })} className="btn btn-outline btn-sm">Next</button></nav>
           )}
         </>
       )}

@@ -12,7 +12,7 @@ export default function SearchPage() {
         <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/65">Find a compatible donor</p>
           <h1 className="mt-2 max-w-2xl font-display text-3xl font-bold sm:text-4xl">Search active blood donors</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-white/70 sm:text-base">Choose a blood group and location, then search the active donor community.</p>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-white/70 sm:text-base">Browse active blood donors below, or filter by blood group and location.</p>
         </div>
       </section>
       <section className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
