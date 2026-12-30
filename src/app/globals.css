@@ -66,3 +66,17 @@
     letter-spacing: -0.02em;
   }
 }
+
+/* Entrance effect used by components/site/Reveal.js */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reveal {
+    animation: reveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+}
