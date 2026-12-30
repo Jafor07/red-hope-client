@@ -9,6 +9,7 @@ import LogoutButton from "@/components/auth/LogoutButton";
 import { ROLE_LABELS } from "@/lib/constants";
 import UserAvatar from "./UserAvatar";
 import UserMenu from "./UserMenu";
+import LanguageButton from "@/components/LanguageButton";
 
 /**
  * Public site navbar.
@@ -62,14 +63,17 @@ export default function Navbar({ user }) {
           })}
         </div>
 
-        <div className="hidden items-center lg:flex">
-          {user ? (
-            <UserMenu user={user} />
-          ) : (
-            <Link href="/login" className="btn btn-primary btn-sm px-5">
-              Login
-            </Link>
-          )}
+        <div className="ml-auto flex items-center gap-3 lg:ml-0">
+          <LanguageButton />
+          <div className="hidden lg:block">
+            {user ? (
+              <UserMenu user={user} />
+            ) : (
+              <Link href="/login" className="btn btn-primary btn-sm px-5">
+                Login
+              </Link>
+            )}
+          </div>
         </div>
 
         <button

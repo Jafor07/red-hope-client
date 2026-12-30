@@ -8,6 +8,7 @@ import BrandMark from "@/components/BrandMark";
 import LogoutButton from "@/components/auth/LogoutButton";
 import BloodBadge from "@/components/site/BloodBadge";
 import UserAvatar from "@/components/site/UserAvatar";
+import LanguageButton from "@/components/LanguageButton";
 import { ROLE_LABELS } from "@/lib/constants";
 import { getDashboardNav } from "@/lib/dashboardNav";
 
@@ -214,14 +215,19 @@ export default function DashboardShell({ user, children }) {
             <FiMenu className="h-5 w-5" aria-hidden="true" />
           </button>
           <BrandMark href="/" taglineClassName="hidden sm:block" />
+          <LanguageButton className="ml-auto" />
           <Link
             href="/dashboard/profile"
             aria-label="Open my profile"
-            className="ml-auto rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <UserAvatar user={user} className="h-9 w-9" />
           </Link>
         </header>
+
+        <div className="hidden justify-end px-8 pt-4 lg:flex">
+          <LanguageButton />
+        </div>
 
         {isBlocked && (
           <div className="border-b border-warning/30 bg-warning/10 px-4 py-3 sm:px-6 lg:px-8">
